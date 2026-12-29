@@ -1,0 +1,204 @@
+/* Colocar ou editar uma série, com a caixa mudando ao vivo. */
+const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Suspense", "Thriller": "Suspense", "Mystery": "Suspense", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
+
+function paginaColocar(raiz, id) {
+  const antiga = id ? Estante.achar(id) : null;
+  if (id && !antiga) { location.hash = "#/colocar"; return; }
+  const s = antiga ? structuredClone(antiga) : { id: "", nome: "", inicio: null, fim: null, generos: [], plataforma: "", status: "assistida", nota: null, temporadas: [], vistos: 0 };
+  /* Linhas de temporada: { q: episódios ou "", c: comentário } */
+  let linhas = [];
+  const lerLinhas = () => {
+    const com = s.comentarios || {};
+    linhas = temLista(s) ? s.temporadas.map((q, i) => ({ q, c: com[i + 1] || "" })) : Array.from({ length: s.temporadas || 0 }, (_, i) => ({ q: "", c: com[i + 1] || "" }));
+  };
+  lerLinhas();
+  const plataformas = [...new Set(Estante.series.map((x) => x.plataforma).filter(Boolean))].sort();
+
+  raiz.innerHTML = `<div class="pagina"><div class="colocar">
+  <section class="vitrine" aria-label="Como vai ficar na estante">
+    <h1>${antiga ? "Editar<br>a caixa" : "Colocar<br>na estante"}</h1>
+    <div class="cena" id="cena"></div><div class="tabua"></div>
+    <p>A caixa muda enquanto você preenche. Se a nota sobe, ela cresce.</p>
+  </section>
+  <form id="form" novalidate>
+    <div class="campo"><label for="nome">Qual série?</label>
+      <input class="grande" id="nome" autocomplete="off" value="${esc(s.nome)}">
+      <div class="acoes" style="margin-top:6px"><button type="button" class="botao vazado" id="buscar">Buscar os dados</button><small>Traz anos, temporadas, episódios e pôster do <a href="https://www.tvmaze.com" style="text-decoration:underline">TVmaze</a>. Se não achar, tente o nome em inglês.</small></div>
+      <div class="resultados" id="resultados" aria-live="polite"></div></div>
+    <fieldset><legend>Em que pé está?</legend><div class="opcoes">${[["assistida", "Assistida"], ["assistindo", "Assistindo"], ["larguei", "Larguei"], ["pausa", "Em pausa"], ["quero", "Quero ver"]].map(([k, n]) => `<label><input type="radio" name="status" value="${k}"${s.status === k ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></fieldset>
+    <div class="dupla" id="parou"><label class="campo">Parei na temporada<input id="pt" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[0] || "" : ""}"></label><label class="campo">No episódio<input id="pe" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[1] || "" : ""}"></label></div>
+    <fieldset><legend>Que nota você dá?</legend><div class="degraus" id="degraus">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-label="Nota ${i + 1}" style="height:${44 + i * 5}px">${i + 1}</button>`).join("")}</div></fieldset>
+    <label class="campo">O que você achou?<textarea id="texto" placeholder="Escreva do seu jeito">${esc(s.texto || "")}</textarea></label>
+    <div class="dupla">
+      <label class="campo">Personagem favorito<input id="personagem" value="${esc(s.personagem || "")}"></label>
+      <label class="campo">Onde você viu<input id="plataforma" list="plats" value="${esc(s.plataforma || "")}"><datalist id="plats">${plataformas.map((p) => `<option>${esc(p)}</option>`).join("")}</datalist></label>
+      <label class="campo">Quando você viu<input id="assistido" placeholder="2024 a 2026" value="${esc(s.assistido || "")}"></label>
+      <label class="campo">Quantas vezes reviu<input id="revi" type="number" min="0" inputmode="numeric" value="${s.revi || ""}"></label>
+    </div>
+    <div class="dupla"><label class="campo">Gênero principal (cor da caixa)<select id="principal"><option value="">Escolha</option>${ORDEM_GENEROS.map((g) => `<option>${g}</option>`).join("")}</select></label></div>
+    <fieldset><legend>Outros gêneros</legend><div class="opcoes" id="outros">${ORDEM_GENEROS.map((g) => `<label><input type="checkbox" value="${g}"><span>${g}</span></label>`).join("")}</div></fieldset>
+    <div class="dupla">
+      <label class="campo">Começou em<input id="inicio" type="number" inputmode="numeric" value="${s.inicio || ""}"></label>
+      <label class="campo">Terminou em<input id="fim" type="number" inputmode="numeric" placeholder="Vazio se ainda passa" value="${s.fim || ""}"></label>
+      <label class="campo">Nota no IMDb<input id="imdb" type="number" step="0.1" min="0" max="10" inputmode="decimal" value="${s.imdb || ""}"></label>
+      <label class="campo">Posição no Top 10<select id="top10"><option value="">Fora do Top 10</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${s.top10 === i + 1 ? " selected" : ""}>${i + 1}º</option>`).join("")}</select></label>
+    </div>
+    <fieldset><legend>Temporadas</legend><div class="temps" id="temps"></div>
+      <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
+      <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
+    <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>De preferência uma imagem deitada. Ela é reduzida antes de salvar.</small></label>
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
+  </form></div></div>`;
+
+  const $ = (q) => raiz.querySelector("#" + q);
+  const erro = (t) => { $("erro").textContent = t; $("erro").hidden = !t; if (t) $("erro").scrollIntoView({ block: "center" }); };
+  const inteiro = (q) => { const n = parseInt($(q).value, 10); return Number.isFinite(n) && n > 0 ? n : null; };
+
+  function mostrarGeneros() {
+    $("principal").value = s.generos[0] || "";
+    $("outros").querySelectorAll("input").forEach((c) => { c.checked = s.generos.includes(c.value); c.disabled = c.value === s.generos[0]; c.parentElement.hidden = c.disabled; });
+  }
+  function mostrarTemps() {
+    $("temps").innerHTML = linhas.map((l, i) => `<div><strong>T${i + 1}</strong><input type="number" min="1" inputmode="numeric" data-i="${i}" data-c="q" value="${l.q}" placeholder="Episódios" aria-label="Episódios da temporada ${i + 1}"><input data-i="${i}" data-c="c" value="${esc(l.c)}" placeholder="Comentário, se quiser" aria-label="Comentário da temporada ${i + 1}"></div>`).join("");
+    $("menos").hidden = !linhas.length;
+    $("campo-total").hidden = linhas.length > 0 && linhas.every((l) => l.q > 0);
+  }
+
+  function ler() {
+    s.nome = $("nome").value.trim();
+    s.status = raiz.querySelector("[name=status]:checked").value;
+    s.texto = $("texto").value.trim();
+    ["personagem", "plataforma", "assistido"].forEach((k) => { s[k] = $(k).value.trim(); });
+    s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10");
+    s.imdb = parseFloat($("imdb").value) || null;
+    const eram = s.generos, lugar = (g) => (eram.includes(g) ? eram.indexOf(g) : 99);
+    s.generos = [$("principal").value, ...[...$("outros").querySelectorAll("input:checked")].map((c) => c.value).filter((g) => g !== $("principal").value).sort((a, b) => lugar(a) - lugar(b))].filter(Boolean);
+    if (linhas.length && linhas.every((l) => l.q > 0)) { s.temporadas = linhas.map((l) => l.q); delete s.episodios; }
+    else { s.temporadas = linhas.length; s.episodios = inteiro("total") || linhas.reduce((a, l) => a + (l.q || 0), 0); }
+    s.comentarios = {};
+    linhas.forEach((l, i) => { if (l.c.trim()) s.comentarios[i + 1] = l.c.trim(); });
+    const parouAntes = JSON.stringify(s.parou || null);
+    s.parou = s.status !== "assistida" && inteiro("pt") ? [inteiro("pt"), inteiro("pe")].filter(Boolean) : null;
+    if (s.status === "assistida") s.vistos = totalEpisodios(s);
+    else if (parouAntes !== JSON.stringify(s.parou) || !antiga || antiga.status !== s.status || JSON.stringify(antiga.temporadas) !== JSON.stringify(s.temporadas)) {
+      if (!s.parou) s.vistos = 0;
+      else if (temLista(s)) s.vistos = Math.min(totalEpisodios(s), s.temporadas.slice(0, s.parou[0] - 1).reduce((a, b) => a + b, 0) + Math.max(0, (s.parou[1] || 1) - 1));
+      else s.vistos = Math.round(totalEpisodios(s) * (s.parou[0] - 1) / Math.max(1, quantasTemporadas(s)));
+    } else s.vistos = antiga.vistos;
+  }
+
+  function previa() {
+    ler();
+    $("parou").hidden = s.status === "assistida";
+    $("degraus").querySelectorAll("button").forEach((b) => {
+      const n = +b.dataset.n, liga = s.nota && n <= s.nota, c = coresDe(s);
+      b.style.background = liga ? c[0] : "#fff"; b.style.color = liga ? c[1] : "#14213D";
+      b.setAttribute("aria-pressed", n === s.nota);
+    });
+    const zoom = celular() ? 0.85 : 1.35, img = imagemDe(s), m = medidas({ ...s, nome: s.nome || "Sua série" }, zoom);
+    $("cena").innerHTML = lombada({ ...s, nome: s.nome || "Sua série" }, { zoom, link: false }) + `<div class="foto" style="height:${m.altura}px">${img ? `<img src="${esc(img)}" alt="Capa escolhida">` : "<p>A capa aparece aqui</p>"}</div>`;
+    ajustarLombadas($("cena"));
+  }
+
+  mostrarGeneros(); mostrarTemps(); previa();
+
+  $("form").addEventListener("input", (e) => {
+    const d = e.target.dataset;
+    if (d.c === "q") { linhas[d.i].q = parseInt(e.target.value, 10) || ""; $("campo-total").hidden = linhas.every((l) => l.q > 0); }
+    if (d.c === "c") linhas[d.i].c = e.target.value;
+    if (e.target.id === "capa") return;
+    previa();
+    if (e.target.id === "principal") mostrarGeneros();
+  });
+  $("degraus").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; s.nota = s.nota === +b.dataset.n ? null : +b.dataset.n; previa(); });
+  $("mais").addEventListener("click", () => { linhas.push({ q: "", c: "" }); mostrarTemps(); previa(); $("temps").lastElementChild.querySelector("input").focus(); });
+  $("menos").addEventListener("click", () => { linhas.pop(); mostrarTemps(); previa(); });
+  $("capa").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try { s.capa = await reduzir(f); erro(""); previa(); } catch (x) { erro("Não consegui abrir essa imagem. Tente um arquivo JPG ou PNG."); }
+  });
+
+  /* TVmaze: gratuito e sem chave. https://www.tvmaze.com/api */
+  $("buscar").addEventListener("click", async () => {
+    const q = $("nome").value.trim(), r = $("resultados");
+    if (!q) { $("nome").focus(); r.innerHTML = '<p class="dica">Escreva o nome da série primeiro.</p>'; return; }
+    r.innerHTML = '<p class="dica">Buscando...</p>';
+    try {
+      const resp = await fetch("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(q));
+      if (!resp.ok) throw 0;
+      const achados = (await resp.json()).slice(0, 5).map((x) => x.show);
+      if (!achados.length) { r.innerHTML = '<p class="dica">Nada com esse nome. Tente em inglês, ou preencha à mão.</p>'; return; }
+      r.innerHTML = achados.map((x) => `<button type="button" data-tv="${Number(x.id)}">${x.image ? `<img src="${esc(x.image.medium)}" alt="">` : '<span class="sem"></span>'}<span><strong>${esc(x.name)}</strong>${esc([(x.premiered || "").slice(0, 4), (x.network || x.webChannel || {}).name].filter(Boolean).join(", "))}</span></button>`).join("");
+    } catch (x) { r.innerHTML = '<p class="dica">O TVmaze não respondeu. Veja sua internet e tente de novo, ou preencha à mão.</p>'; }
+  });
+  $("resultados").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-tv]"), r = $("resultados");
+    if (!b) return;
+    r.innerHTML = '<p class="dica">Trazendo os dados...</p>';
+    try {
+      const resp = await fetch("https://api.tvmaze.com/shows/" + b.dataset.tv + "?embed=episodes");
+      if (!resp.ok) throw 0;
+      const x = await resp.json(), porTemp = {};
+      ((x._embedded && x._embedded.episodes) || []).forEach((ep) => { porTemp[ep.season] = (porTemp[ep.season] || 0) + 1; });
+      if (!antiga) $("nome").value = x.name;
+      $("inicio").value = (x.premiered || "").slice(0, 4);
+      $("fim").value = (x.ended || "").slice(0, 4);
+      const canal = (x.webChannel || x.network || {}).name || "";
+      if (!$("plataforma").value) $("plataforma").value = canal;
+      if (!s.generos.length) {
+        const g = [...new Set([...(x.type === "Animation" ? ["Animação"] : []), ...(x.genres || []).map((n) => TRADUZIR[n]).filter(Boolean)])];
+        s.generos = g; mostrarGeneros();
+      }
+      const com = linhas.map((l) => l.c);
+      linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k, i) => ({ q: porTemp[k], c: com[i] || "" }));
+      s.tvmaze = x.id;
+      if (x.image && !s.poster) s.poster = x.image.original || x.image.medium;
+      mostrarTemps(); previa();
+      r.innerHTML = '<p class="dica">Pronto. Confira os dados e preencha a sua parte.</p>';
+    } catch (y) { r.innerHTML = '<p class="dica">Não consegui trazer os dados dessa série. Tente de novo, ou preencha à mão.</p>'; }
+  });
+
+  if (antiga) $("tirar").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.certeza) { b.dataset.certeza = 1; b.textContent = "Tirar mesmo? Clique de novo"; return; }
+    Estante.tirar(antiga.id); location.hash = "#/"; Site.avisar();
+  });
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    ler();
+    if (!s.nome) { erro("Falta o nome da série."); $("nome").focus(); return; }
+    if (!s.generos.length) { erro("Escolha o gênero principal. É ele que dá a cor da caixa."); $("principal").focus(); return; }
+    if (s.fim && s.inicio && s.fim < s.inicio) { erro("O ano em que terminou está antes do ano em que começou."); return; }
+    if (!antiga) {
+      const base = apelido(s.nome) || "serie";
+      if (Estante.series.some((x) => semAcento(x.nome) === semAcento(s.nome))) { erro("Essa série já está na estante. Para mudar algo, abra a caixa dela e clique em Editar esta caixa."); return; }
+      s.id = base; let k = 2;
+      while (Estante.achar(s.id)) s.id = base + "-" + k++;
+    }
+    /* Quem estava nessa posição do Top 10 desce uma. */
+    if (s.top10 && (!antiga || antiga.top10 !== s.top10)) {
+      const outras = Estante.series.filter((x) => x.top10 && x.id !== s.id).sort((a, b) => a.top10 - b.top10);
+      outras.splice(s.top10 - 1, 0, s);
+      outras.forEach((x, i) => { if (x === s) s.top10 = i + 1; else if (i < 10) x.top10 = i + 1; else delete x.top10; });
+    }
+    Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "comentarios" && !Object.keys(s[k]).length)) delete s[k]; });
+    if (!Estante.colocar(s, antiga ? antiga.id : null)) { erro("O navegador não deixou guardar. Salve no projeto agora pelo aviso no topo, antes de fechar a página."); Site.avisar(); return; }
+    Site.avisar();
+    location.hash = "#/serie/" + s.id;
+  });
+}
+
+async function reduzir(arquivo) {
+  const img = await createImageBitmap(arquivo);
+  const escala = Math.min(1, 1200 / img.width);
+  const tela = document.createElement("canvas");
+  tela.width = Math.round(img.width * escala);
+  tela.height = Math.round(img.height * escala);
+  const c = tela.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, tela.width, tela.height);
+  c.drawImage(img, 0, 0, tela.width, tela.height);
+  return tela.toDataURL("image/jpeg", 0.82);
+}

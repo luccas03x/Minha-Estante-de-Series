@@ -1,0 +1,229 @@
+/* Páginas: estante, série, top 10 e notas. */
+const filtro = { busca: "", genero: "", plataforma: "", ordem: "genero", modo: "caixas" };
+const ORDEM_GENEROS = Object.keys(GENEROS);
+const celular = () => window.innerWidth < 760;
+
+const ORDENS = {
+  genero: ["Por gênero", (a, b) => posGenero(a) - posGenero(b) || (b.nota || 0) - (a.nota || 0) || totalEpisodios(b) - totalEpisodios(a)],
+  nota: ["Maior nota", (a, b) => (b.nota || 0) - (a.nota || 0) || posGenero(a) - posGenero(b)],
+  episodios: ["Mais episódios", (a, b) => totalEpisodios(b) - totalEpisodios(a)],
+  recentes: ["Mais recentes", (a, b) => (b.inicio || 0) - (a.inicio || 0)],
+  nome: ["De A a Z", (a, b) => a.nome.localeCompare(b.nome, "pt-BR")]
+};
+function posGenero(s) { const i = ORDEM_GENEROS.indexOf(generoPrincipal(s)); return i < 0 ? 99 : i; }
+
+function passa(s) {
+  if (filtro.genero && !(s.generos || []).includes(filtro.genero)) return false;
+  if (filtro.plataforma && s.plataforma !== filtro.plataforma) return false;
+  if (filtro.busca) {
+    const alvo = semAcento([s.nome, s.personagem, ...(s.generos || [])].join(" "));
+    if (!alvo.includes(semAcento(filtro.busca))) return false;
+  }
+  return true;
+}
+
+function paginaEstante(raiz) {
+  const usados = ORDEM_GENEROS.filter((g) => Estante.series.some((s) => (s.generos || []).includes(g)));
+  const plataformas = [...new Set(Estante.series.map((s) => s.plataforma).filter(Boolean))].sort();
+  raiz.innerHTML = `<div class="pagina">
+  <div class="abertura"><h1>Minha estante<br>de séries</h1>
+  <p>${celular()
+    ? "Cada caixa é uma série. A cor é o gênero principal, a grossura é a quantidade de episódios e o comprimento é a minha nota."
+    : "Cada caixa é uma série. A cor é o gênero principal, a largura é a quantidade de episódios e a altura é a minha nota."}</p></div>
+  <div class="controles">
+    <label class="busca"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l4.5 4.5"/></svg><input id="busca" type="search" aria-label="Procurar por série ou personagem" placeholder="Série ou personagem" value="${esc(filtro.busca)}"></label>
+    <select class="escolha" id="plataforma" aria-label="Plataforma"><option value="">Todas as plataformas</option>${plataformas.map((p) => `<option${p === filtro.plataforma ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
+    <select class="escolha" id="ordem" aria-label="Ordem">${Object.entries(ORDENS).map(([k, [n]]) => `<option value="${k}"${k === filtro.ordem ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <div class="modos" role="group" aria-label="Como mostrar"><button type="button" data-modo="caixas" aria-pressed="${filtro.modo === "caixas"}">Caixas</button><button type="button" data-modo="capas" aria-pressed="${filtro.modo === "capas"}">Capas</button></div>
+  </div>
+  <div class="generos" role="group" aria-label="Filtrar por gênero">${usados.map((g) => `<button type="button" data-genero="${esc(g)}" aria-pressed="${filtro.genero === g}"><i style="background:${GENEROS[g][0]}"></i>${esc(g)}</button>`).join("")}</div>
+  <div id="lista" aria-live="polite"></div></div>`;
+
+  const lista = raiz.querySelector("#lista");
+  const redesenhar = () => desenharLista(lista);
+  raiz.querySelector("#busca").addEventListener("input", (e) => { filtro.busca = e.target.value.trim(); redesenhar(); });
+  raiz.querySelector("#plataforma").addEventListener("change", (e) => { filtro.plataforma = e.target.value; redesenhar(); });
+  raiz.querySelector("#ordem").addEventListener("change", (e) => { filtro.ordem = e.target.value; redesenhar(); });
+  raiz.querySelectorAll("[data-modo]").forEach((b) => b.addEventListener("click", () => {
+    filtro.modo = b.dataset.modo;
+    raiz.querySelectorAll("[data-modo]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    redesenhar();
+  }));
+  raiz.querySelectorAll("[data-genero]").forEach((b) => b.addEventListener("click", () => {
+    filtro.genero = filtro.genero === b.dataset.genero ? "" : b.dataset.genero;
+    raiz.querySelectorAll("[data-genero]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.genero === filtro.genero));
+    redesenhar();
+  }));
+  redesenhar();
+  return redesenhar;
+}
+
+function desenharLista(lista) {
+  const ordenadas = [...Estante.series].sort(ORDENS[filtro.ordem][1]);
+  const filtrando = !!(filtro.busca || filtro.genero || filtro.plataforma);
+  const grupos = Object.entries(STATUS).map(([k, nome]) => {
+    const series = ordenadas.filter((s) => s.status === k);
+    const achadas = series.filter(passa);
+    return {
+      chave: k, series, achadas, dica: k === "larguei" ? "o marcador mostra onde parei" : "",
+      rotulo: nome + ", " + (filtrando ? achadas.length + " de " : "") + plural(series.length, "série", "séries")
+    };
+  }).filter((g) => g.series.length);
+
+  if (!grupos.some((g) => g.achadas.length)) {
+    lista.innerHTML = `<p class="vazio">${filtrando ? 'Nenhuma série com esses filtros. <button type="button" class="texto" id="limpar">Limpar filtros</button>' : 'A estante está vazia. <a href="#/colocar" style="text-decoration:underline">Coloque a primeira série</a>.'}</p>`;
+    const b = lista.querySelector("#limpar");
+    if (b) b.addEventListener("click", () => { Object.assign(filtro, { busca: "", genero: "", plataforma: "" }); Site.abrir(); });
+    return;
+  }
+
+  if (filtro.modo === "capas") {
+    lista.innerHTML = grupos.filter((g) => g.achadas.length).map((g) => `<section class="grupo"><h2>${g.rotulo}</h2><ul class="capas">${g.achadas.map(cartaoCapa).join("")}</ul></section>`).join("");
+    return;
+  }
+  if (celular()) {
+    const w = lista.clientWidth;
+    lista.innerHTML = grupos.filter((g) => g.achadas.length).map((g) => `<section class="grupo"><h2 style="margin-bottom:14px">${g.rotulo}</h2><div class="pilha">${g.achadas.map((s) => deitada(s, w)).join("")}</div></section>`).join("");
+    return;
+  }
+  lista.innerHTML = prateleiras(grupos, lista.clientWidth - 42).map((linha) => `<div class="prateleira">${linha.map((t) => `<section class="trecho"><div>${t.series.map((s) => lombada(s, { apagada: filtrando && !passa(s) })).join("")}</div><p>${t.primeiro ? t.rotulo + (t.dica ? ` <span>(${t.dica})</span>` : "") : "&nbsp;"}</p></section>`).join("")}</div>`).join("");
+  ajustarLombadas(lista);
+}
+
+function cartaoCapa(s) {
+  const [fundo, texto] = coresDe(s);
+  const img = imagemDe(s);
+  return `<li><a class="capa" href="#/serie/${s.id}" data-id="${s.id}"><span class="lado" style="background:${fundo};color:${texto}">${s.nota || ""}</span><span class="foto">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="sem-capa" style="background:${fundo};color:${texto}">${esc(s.nome)}</span>`}</span><span class="leg"><strong>${esc(s.nome)}</strong>${esc(situacao(s))}</span></a></li>`;
+}
+
+/* Caixa aberta */
+function paginaSerie(raiz, id) {
+  const s = Estante.achar(id);
+  if (!s) {
+    raiz.innerHTML = `<div class="pagina"><h1>Essa série não está na estante</h1><p style="margin-top:24px"><a class="botao" href="#/">Voltar para a estante</a></p></div>`;
+    return;
+  }
+  const [fundo, texto] = coresDe(s);
+  document.body.style.setProperty("--fundo", fundo);
+  document.body.style.setProperty("--cor", texto);
+  const poster = !!s.poster;
+  const img = poster ? s.poster : s.capa;
+  const ficha = [
+    ["Minha nota", s.nota ? s.nota + " de 10" : ""],
+    ["Nota no IMDb", s.imdb ? s.imdb.toLocaleString("pt-BR", { minimumFractionDigits: 1 }) : ""],
+    ["Quando eu vi", s.assistido],
+    ["Personagem favorito", s.personagem],
+    ["Gênero", juntar(s.generos || [])],
+    ["Exibição", anos(s)],
+    ["Onde", s.plataforma]
+  ].filter((f) => f[1]);
+  const irmas = [...Estante.series].sort(ORDENS.genero[1]).filter((x) => x.status === s.status);
+  const i = irmas.indexOf(s), antes = irmas[i - 1], depois = irmas[i + 1];
+
+  raiz.innerHTML = `<article class="pagina">
+  <div class="aberta">
+    <div class="box${poster ? "" : " larga"}">
+      <div class="dorso"><span class="nome" style="font-stretch:112%">${esc(s.nome)}</span><span class="numero">${s.nota || ""}</span></div>
+      <div class="frente">${img ? `<img src="${esc(img)}" alt="Capa de ${esc(s.nome)}">` : `<div class="sem-capa" style="background:${texto};color:${fundo}">${esc(s.nome)}</div>`}</div>
+    </div>
+    <div class="sobre">
+      <h1>${esc(s.nome).replace(/\S*-\S*/g, (p) => `<span style="white-space:nowrap">${p}</span>`)}</h1>
+      <p class="situacao">${esc(situacao(s))}${s.top10 ? `. ${s.top10}º no meu Top 10` : ""}</p>
+      ${s.texto ? `<p class="opiniao">${esc(s.texto)}</p>` : ""}
+      <dl class="ficha">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    </div>
+  </div>
+  ${discos(s)}
+  <div class="rodape-caixa">
+    <span>${antes ? `<a href="#/serie/${antes.id}">Antes na prateleira: ${esc(antes.nome)}</a>` : ""}</span>
+    <a href="#/colocar/${s.id}">Editar esta caixa</a>
+    <span>${depois ? `<a href="#/serie/${depois.id}">Depois na prateleira: ${esc(depois.nome)}</a>` : ""}</span>
+  </div>
+  ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados e pôster do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
+  </article>`;
+  ajustarLombadas(raiz);
+  ajustarTitulo(raiz.querySelector("h1"));
+}
+
+/* Diminui o título até a maior palavra caber e ele ficar em no máximo 3 linhas. */
+function ajustarTitulo(h) {
+  let t = celular() ? 64 : 112;
+  h.style.fontSize = t + "px";
+  h.style.overflowWrap = "normal";
+  while (t > 28 && (h.scrollWidth > h.clientWidth || h.offsetHeight > t * 0.88 * 3.2)) { t -= 4; h.style.fontSize = t + "px"; }
+  h.style.overflowWrap = "";
+}
+
+function discos(s) {
+  const n = quantasTemporadas(s);
+  if (!n) return "";
+  const total = totalEpisodios(s);
+  const vistos = s.status === "assistida" ? total : s.vistos || 0;
+  const claro = "color-mix(in srgb, var(--cor) 26%, var(--fundo))";
+  let conta = 0, html = "";
+  for (let t = 1; t <= n; t++) {
+    let pintura, legenda = "";
+    if (temLista(s)) {
+      const q = s.temporadas[t - 1];
+      const passo = 360 / q, vao = q === 1 ? 0 : Math.min(2, passo * 0.18);
+      const fatias = [];
+      for (let e = 0; e < q; e++) {
+        const cor = conta < vistos ? "var(--cor)" : claro;
+        conta++;
+        fatias.push(`${cor} ${(e * passo).toFixed(2)}deg ${((e + 1) * passo - vao).toFixed(2)}deg`, `var(--fundo) ${((e + 1) * passo - vao).toFixed(2)}deg ${((e + 1) * passo).toFixed(2)}deg`);
+      }
+      pintura = `conic-gradient(${fatias.join(",")})`;
+      legenda = `<strong>${plural(q, "episódio", "episódios")}</strong>`;
+    } else {
+      const vista = s.status === "assistida" || (s.parou && t < s.parou[0]);
+      pintura = vista ? "var(--cor)" : claro;
+      legenda = `<strong>Temporada ${t}</strong>`;
+    }
+    const c = s.comentarios && s.comentarios[t];
+    html += `<div><div class="disco" style="background:${pintura}" role="img" aria-label="Temporada ${t}"><span aria-hidden="true">${t}</span></div><p>${legenda}${c ? "<br>" + esc(c) : ""}</p></div>`;
+  }
+  let resto;
+  if (vistos >= total) resto = total === 1 ? "visto" : "todos vistos";
+  else if (!vistos) resto = "nenhum visto ainda";
+  else resto = "vi " + vistos.toLocaleString("pt-BR");
+  return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
+}
+
+/* Top 10 */
+function paginaTop10(raiz) {
+  const top = Estante.series.filter((s) => s.top10).sort((a, b) => a.top10 - b.top10);
+  const item = (s) => {
+    const img = s.poster || s.capa, [f, t] = coresDe(s);
+    return `<li><a href="#/serie/${s.id}" data-sem-previa aria-label="${s.top10}º lugar, ${esc(s.nome)}">${img ? `<img src="${esc(img)}" alt="">` : `<span class="sem-capa" style="aspect-ratio:2/3;height:auto;background:${f};color:${t}">${esc(s.nome)}</span>`}<span class="pe"><span class="numero">${s.top10}</span><span>${esc(s.assistido || anos(s))}</span></span></a></li>`;
+  };
+  raiz.innerHTML = `<div class="pagina"><div class="abertura"><h1>Meu Top 10</h1><p>Na ordem em que eu gosto. Embaixo de cada uma está quando eu assisti.</p></div>
+  ${top.length ? `<div class="top"><ol>${top.slice(0, 5).map(item).join("")}</ol>${top.length > 5 ? `<ol start="6">${top.slice(5).map(item).join("")}</ol>` : ""}</div>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
+}
+
+/* Notas */
+function paginaNotas(raiz) {
+  const comNota = Estante.series.filter((s) => s.nota);
+  const vistos = Estante.series.reduce((a, s) => a + (s.status === "assistida" ? totalEpisodios(s) : s.vistos || 0), 0);
+  if (!comNota.length) { raiz.innerHTML = '<div class="pagina"><h1>Minhas notas</h1><p class="vazio">Nenhuma série com nota ainda.</p></div>'; return; }
+  const menor = Math.min(...comNota.map((s) => s.nota));
+  const colunas = [];
+  for (let n = menor; n <= 10; n++) colunas.push([n, comNota.filter((s) => s.nota === n).sort(ORDENS.genero[1]).reverse()]);
+  const altas = comNota.filter((s) => s.nota >= 8).length;
+  const maior = colunas.reduce((a, b) => (b[1].length > a[1].length ? b : a));
+  const grade = `grid-template-columns:repeat(${colunas.length},minmax(0,1fr))`;
+  const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
+  raiz.innerHTML = `<div class="pagina">
+  <div class="abertura"><h1>${altas / comNota.length >= 0.6 ? "Sou bonzinho<br>nas notas" : "Minhas notas"}</h1><p>Das ${comNota.length} séries que têm nota, ${altas} levaram 8 ou mais. A maior pilha é a do ${maior[0]}, com ${maior[1].length}.</p></div>
+  <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
+    <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
+    <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
+  </div></div>
+  ${largadas.length ? `<section class="secao"><h2>Quanto eu vi antes de largar</h2><div class="largadas">${largadas.map(({ s, p }) => `<a href="#/serie/${s.id}" data-id="${s.id}"><span class="linha"><strong>${esc(s.nome)}</strong><span>${s.vistos || 0} de ${totalEpisodios(s)}</span></span><span class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${coresDe(s)[0]}"></i></span></a>`).join("")}</div></section>` : ""}
+  <section class="secao"><h2>Já vi ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Vendo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
+  </div>`;
+  raiz.querySelectorAll(".coluna a").forEach((a) => {
+    let l = 15, e = parseFloat(a.style.fontStretch);
+    while (a.scrollWidth > a.clientWidth && e > 50) { e -= 5; a.style.fontStretch = e + "%"; }
+    while (a.scrollWidth > a.clientWidth && l > 10) { l -= 1; a.style.fontSize = l + "px"; }
+  });
+}

@@ -1,0 +1,184 @@
+/* Lê dados/series.js, guarda as mudanças feitas no navegador e gera o arquivo atualizado. */
+const CHAVE = "minha-estante";
+
+/* A cor de cada caixa vem do primeiro gênero da série: [fundo, texto]. */
+const GENEROS = {
+  "Crime": ["#F2B632", "#14213D"],
+  "Comédia": ["#F58FB4", "#14213D"],
+  "Herói": ["#2363B0", "#FFFFFF"],
+  "Drama": ["#2B2F77", "#FFFFFF"],
+  "Suspense": ["#1C1A2B", "#FFFFFF"],
+  "Animação": ["#12776C", "#FFFFFF"],
+  "Zumbi": ["#5E6B22", "#FFFFFF"],
+  "História": ["#8A5230", "#FFFFFF"],
+  "Teen": ["#F28A3B", "#14213D"],
+  "Ficção Científica": ["#6C49B8", "#FFFFFF"],
+  "Fantasia Medieval": ["#9FB0BF", "#14213D"],
+  "Ação": ["#CF3A29", "#FFFFFF"]
+};
+
+const STATUS = {
+  assistida: "Assistidas",
+  assistindo: "Assistindo",
+  larguei: "Larguei",
+  pausa: "Em pausa",
+  quero: "Quero ver"
+};
+
+const Estante = {
+  series: [],
+  alterada: false,
+
+  carregar() {
+    const arquivo = window.ESTANTE || { atualizado: "", series: [] };
+    let rascunho = null;
+    try { rascunho = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+    /* O rascunho já foi salvo e o site está com esse arquivo: não precisa mais dele. */
+    if (rascunho && rascunho.salvo && rascunho.salvo <= arquivo.atualizado) {
+      this.esquecer();
+      rascunho = null;
+    }
+    this.series = rascunho ? rascunho.series : structuredClone(arquivo.series);
+    this.alterada = !!rascunho;
+    this.salvo = rascunho ? rascunho.salvo : null;
+  },
+
+  guardar() {
+    this.alterada = true;
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({ salvo: this.salvo, series: this.series }));
+      return true;
+    } catch (e) { return false; }
+  },
+
+  esquecer() { try { localStorage.removeItem(CHAVE); } catch (e) {} },
+
+  achar(id) { return this.series.find((s) => s.id === id); },
+
+  colocar(serie, idAntigo) {
+    const i = this.series.findIndex((s) => s.id === idAntigo);
+    if (i >= 0) this.series[i] = serie; else this.series.push(serie);
+    this.salvo = null;
+    return this.guardar();
+  },
+
+  tirar(id) {
+    this.series = this.series.filter((s) => s.id !== id);
+    this.salvo = null;
+    this.guardar();
+  },
+
+  /* Monta o conteúdo de dados/series.js e separa as imagens novas. */
+  gerar() {
+    const imagens = [];
+    const series = this.series.map((s) => {
+      const copia = { ...s };
+      if (copia.capa && copia.capa.startsWith("data:")) {
+        const nome = s.id + "-" + tamanhoCurto(copia.capa) + ".jpg";
+        imagens.push({ nome, dados: copia.capa });
+        copia.capa = "capas/" + nome;
+      }
+      return copia;
+    });
+    const atualizado = new Date().toISOString();
+    const linhas = series.map((s) => "    " + JSON.stringify(s)).join(",\n");
+    const texto = 'window.ESTANTE = {\n  "atualizado": "' + atualizado + '",\n  "series": [\n' + linhas + "\n  ]\n};\n";
+    return { texto, imagens, atualizado };
+  },
+
+  marcarSalvo(quando) { this.salvo = quando; this.guardar(); }
+};
+
+function tamanhoCurto(t) {
+  let h = 0;
+  for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+function paraBlob(dataUrl) {
+  const [cabeca, corpo] = dataUrl.split(",");
+  const bytes = Uint8Array.from(atob(corpo), (c) => c.charCodeAt(0));
+  return new Blob([bytes], { type: cabeca.slice(5, cabeca.indexOf(";")) });
+}
+
+/* No Chrome e no Edge grava direto na pasta do projeto. Nos outros, baixa os arquivos. */
+async function salvarNoProjeto() {
+  const { texto, imagens, atualizado } = Estante.gerar();
+  if (window.showDirectoryPicker) {
+    let pasta;
+    try { pasta = await showDirectoryPicker({ id: "minha-estante", mode: "readwrite" }); }
+    catch (e) { if (e.name === "AbortError") return { cancelado: true }; }
+    if (pasta) {
+      let dados;
+      try {
+        dados = await pasta.getDirectoryHandle("dados");
+        await dados.getFileHandle("series.js");
+      } catch (e) { return { erro: "Essa não é a pasta do site. Escolha a pasta que tem o index.html e a pasta dados dentro." }; }
+      try {
+        const capas = await pasta.getDirectoryHandle("capas", { create: true });
+        for (const im of imagens) await gravar(capas, im.nome, paraBlob(im.dados));
+        await gravar(dados, "series.js", texto);
+      } catch (e) { return { erro: "O navegador não conseguiu gravar na pasta. Veja se você deu permissão para editar os arquivos e tente de novo." }; }
+      Estante.marcarSalvo(atualizado);
+      return { gravou: true };
+    }
+  }
+  for (const im of imagens) baixar(im.nome, paraBlob(im.dados));
+  baixar("series.js", new Blob([texto], { type: "text/javascript" }));
+  Estante.marcarSalvo(atualizado);
+  return { baixou: true, imagens: imagens.map((i) => i.nome) };
+}
+
+async function gravar(pasta, nome, conteudo) {
+  const arquivo = await pasta.getFileHandle(nome, { create: true });
+  const saida = await arquivo.createWritable();
+  await saida.write(conteudo);
+  await saida.close();
+}
+
+function baixar(nome, blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+/* Contas usadas em mais de uma página */
+const temLista = (s) => Array.isArray(s.temporadas);
+const quantasTemporadas = (s) => (temLista(s) ? s.temporadas.length : s.temporadas || 0);
+const totalEpisodios = (s) => (temLista(s) ? s.temporadas.reduce((a, b) => a + b, 0) : s.episodios || 0);
+const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
+const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
+const imagemDe = (s) => s.capa || s.poster || "";
+const plural = (n, um, varios) => n.toLocaleString("pt-BR") + " " + (n === 1 ? um : varios);
+const semAcento = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const apelido = (t) => semAcento(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const juntar = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1]);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function anos(s) {
+  if (!s.inicio) return "";
+  if (!s.fim) return "Desde " + s.inicio;
+  return s.fim === s.inicio ? String(s.inicio) : s.inicio + " a " + s.fim;
+}
+
+function ondeParei(s, curto) {
+  if (!s.parou || !s.parou[0]) return "";
+  const [t, e] = s.parou;
+  if (curto) return "T" + t + (e ? " E" + e : "");
+  return "temporada " + t + (e ? ", episódio " + e : "");
+}
+
+function situacao(s) {
+  const p = ondeParei(s);
+  switch (s.status) {
+    case "larguei": return p ? "Larguei na " + p : "Larguei";
+    case "pausa": return p ? "Em pausa na " + p : "Em pausa";
+    case "assistindo": return p ? "Assistindo, estou na " + p : "Assistindo";
+    case "quero": return p ? "Quero ver, comecei e parei na " + p : "Quero ver";
+    default: return s.revi ? "Assistida, e revi " + plural(s.revi, "vez", "vezes") : "Assistida";
+  }
+}
