@@ -120,18 +120,16 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .top a:hover { text-decoration: none; }
 .top a:hover img, .top a:focus-visible img { transform: translateY(-10px); }
 .top img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; transition: transform .18s ease-out; }
-.top .pe { height: 52px; display: flex; align-items: center; gap: 10px; padding-bottom: 8px; line-height: 1.15; font-size: 15px; }
+.top .pe { height: 52px; display: flex; align-items: center; justify-content: center; padding-bottom: 8px; }
 .top .numero { font-weight: 850; font-size: 30px; line-height: 1; }
 
 /* Caixa aberta */
 .aberta { display: flex; flex-wrap: wrap; gap: 36px 64px; align-items: flex-start; }
-.box { position: relative; padding-left: 58px; flex: 0 1 452px; min-width: 0; }
-.box.larga { flex-basis: 640px; }
+.box { position: relative; padding-left: 58px; flex: 0 1 640px; min-width: 0; }
 .box .dorso { position: absolute; left: 0; top: 0; bottom: 0; width: 58px; background: var(--cor); color: var(--fundo); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 0 14px; }
 .box .dorso .nome { writing-mode: vertical-rl; white-space: nowrap; line-height: 1; font-family: var(--titulo); font-weight: 800; font-size: 32px; }
 .box .dorso .numero { font-weight: 850; font-size: 26px; line-height: 1; }
-.box .frente { aspect-ratio: 2 / 3; }
-.box.larga .frente { aspect-ratio: 16 / 9; }
+.box .frente { aspect-ratio: 16 / 9; }
 .box .frente img { width: 100%; height: 100%; object-fit: cover; }
 .sobre { flex: 999 1 460px; min-width: 0; }
 .sobre h1 { font-size: 112px; line-height: .88; font-stretch: 112%; overflow-wrap: break-word; }
@@ -225,7 +223,6 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 12px; }
   .top ol { display: contents; }
   .top li { background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
-  .top .pe { padding-left: 10px; }
   .box { padding-left: 44px; }
   .box .dorso { width: 44px; }
   .box .dorso .nome { font-size: 24px; }

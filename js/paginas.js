@@ -14,7 +14,8 @@ function posGenero(s) { const i = ORDEM_GENEROS.indexOf(generoPrincipal(s)); ret
 
 function passa(s) {
   if (filtro.genero && !(s.generos || []).includes(filtro.genero)) return false;
-  if (filtro.plataforma && s.plataforma !== filtro.plataforma) return false;
+  const onde = s.plataformas && s.plataformas.length ? s.plataformas : [SEM_STREAMING];
+  if (filtro.plataforma && !onde.includes(filtro.plataforma)) return false;
   if (filtro.busca) {
     const alvo = semAcento([s.nome, s.personagem, ...(s.generos || [])].join(" "));
     if (!alvo.includes(semAcento(filtro.busca))) return false;
@@ -24,7 +25,8 @@ function passa(s) {
 
 function paginaEstante(raiz) {
   const usados = ORDEM_GENEROS.filter((g) => Estante.series.some((s) => (s.generos || []).includes(g)));
-  const plataformas = [...new Set(Estante.series.map((s) => s.plataforma).filter(Boolean))].sort();
+  const plataformas = [...new Set(Estante.series.flatMap((s) => s.plataformas || []))].sort();
+  if (Estante.series.some((s) => !(s.plataformas || []).length)) plataformas.push(SEM_STREAMING);
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><h1>Minha estante<br>de séries</h1>
   <p>${celular()
@@ -93,7 +95,7 @@ function desenharLista(lista) {
 function cartaoCapa(s) {
   const [fundo, texto] = coresDe(s);
   const img = imagemDe(s);
-  return `<li><a class="capa" href="#/serie/${s.id}" data-id="${s.id}"><span class="lado" style="background:${fundo};color:${texto}">${s.nota || ""}</span><span class="foto">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="sem-capa" style="background:${fundo};color:${texto}">${esc(s.nome)}</span>`}</span><span class="leg"><strong>${esc(s.nome)}</strong>${esc(situacao(s))}</span></a></li>`;
+  return `<li><a class="capa" href="#/serie/${s.id}" data-id="${s.id}"><span class="lado" style="background:${fundo};color:${texto}">${s.nota || ""}</span><span class="foto">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="sem-capa" style="background:${fundo};color:${texto}">${esc(s.nome)}</span>`}</span><span class="leg"><strong>${esc(s.nome)}</strong>${esc(resumo(s))}</span></a></li>`;
 }
 
 /* Caixa aberta */
@@ -106,23 +108,23 @@ function paginaSerie(raiz, id) {
   const [fundo, texto] = coresDe(s);
   document.body.style.setProperty("--fundo", fundo);
   document.body.style.setProperty("--cor", texto);
-  const poster = !!s.poster;
-  const img = poster ? s.poster : s.capa;
+  const img = imagemDe(s);
   const ficha = [
     ["Minha nota", s.nota ? s.nota + " de 10" : ""],
-    ["Nota no IMDb", s.imdb ? s.imdb.toLocaleString("pt-BR", { minimumFractionDigits: 1 }) : ""],
+    ["Nota no IMDb", s.imdb ? decimal(s.imdb) : ""],
     ["Quando eu vi", s.assistido],
+    ["Revi", s.revi ? plural(s.revi, "vez", "vezes") : ""],
     ["Personagem favorito", s.personagem],
     ["Gênero", juntar(s.generos || [])],
     ["Exibição", anos(s)],
-    ["Onde", s.plataforma]
+    ["Onde tem hoje", ondeTem(s)]
   ].filter((f) => f[1]);
   const irmas = [...Estante.series].sort(ORDENS.genero[1]).filter((x) => x.status === s.status);
   const i = irmas.indexOf(s), antes = irmas[i - 1], depois = irmas[i + 1];
 
   raiz.innerHTML = `<article class="pagina">
   <div class="aberta">
-    <div class="box${poster ? "" : " larga"}">
+    <div class="box">
       <div class="dorso"><span class="nome" style="font-stretch:112%">${esc(s.nome)}</span><span class="numero">${s.nota || ""}</span></div>
       <div class="frente">${img ? `<img src="${esc(img)}" alt="Capa de ${esc(s.nome)}">` : `<div class="sem-capa" style="background:${texto};color:${fundo}">${esc(s.nome)}</div>`}</div>
     </div>
@@ -194,9 +196,9 @@ function paginaTop10(raiz) {
   const top = Estante.series.filter((s) => s.top10).sort((a, b) => a.top10 - b.top10);
   const item = (s) => {
     const img = s.poster || s.capa, [f, t] = coresDe(s);
-    return `<li><a href="#/serie/${s.id}" data-sem-previa aria-label="${s.top10}º lugar, ${esc(s.nome)}">${img ? `<img src="${esc(img)}" alt="">` : `<span class="sem-capa" style="aspect-ratio:2/3;height:auto;background:${f};color:${t}">${esc(s.nome)}</span>`}<span class="pe"><span class="numero">${s.top10}</span><span>${esc(s.assistido || anos(s))}</span></span></a></li>`;
+    return `<li><a href="#/serie/${s.id}" data-sem-previa aria-label="${s.top10}º lugar, ${esc(s.nome)}">${img ? `<img src="${esc(img)}" alt="">` : `<span class="sem-capa" style="aspect-ratio:2/3;height:auto;background:${f};color:${t}">${esc(s.nome)}</span>`}<span class="pe"><span class="numero">${s.top10}</span></span></a></li>`;
   };
-  raiz.innerHTML = `<div class="pagina"><div class="abertura"><h1>Meu Top 10</h1><p>Na ordem em que eu gosto. Embaixo de cada uma está quando eu assisti.</p></div>
+  raiz.innerHTML = `<div class="pagina"><div class="abertura"><h1>Meu Top 10</h1></div>
   ${top.length ? `<div class="top"><ol>${top.slice(0, 5).map(item).join("")}</ol>${top.length > 5 ? `<ol start="6">${top.slice(5).map(item).join("")}</ol>` : ""}</div>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 

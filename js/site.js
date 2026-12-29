@@ -74,7 +74,7 @@ function mostrarPrevia(alvo) {
   const s = Estante.achar(alvo.dataset.id);
   if (!s || alvo.classList.contains("apagada")) return;
   const img = imagemDe(s);
-  previaEl.innerHTML = `${img ? `<img src="${esc(img)}" alt="">` : ""}<strong>${esc(s.nome)}</strong>${esc(situacao(s))}`;
+  previaEl.innerHTML = `${img ? `<img src="${esc(img)}" alt="">` : ""}<strong>${esc(s.nome)}</strong>${esc(resumo(s))}`;
   previaEl.hidden = false;
   const r = alvo.getBoundingClientRect(), p = previaEl.getBoundingClientRect(), folga = 14;
   let x = r.right + folga;

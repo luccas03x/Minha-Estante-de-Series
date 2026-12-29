@@ -1,10 +1,12 @@
 /* Colocar ou editar uma série, com a caixa mudando ao vivo. */
+const PLATAFORMAS = ["Netflix", "Prime Video", "HBO Max", "Disney+", "Paramount+", "Globoplay", "Apple TV", "Crunchyroll"];
+const CANAIS = { "Netflix": "Netflix", "Prime Video": "Prime Video", "Amazon Prime Video": "Prime Video", "HBO": "HBO Max", "HBO Max": "HBO Max", "Max": "HBO Max", "Disney+": "Disney+", "Hulu": "Disney+", "FX": "Disney+", "Paramount+": "Paramount+", "Globoplay": "Globoplay", "Apple TV": "Apple TV", "Apple TV+": "Apple TV", "Crunchyroll": "Crunchyroll" };
 const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Suspense", "Thriller": "Suspense", "Mystery": "Suspense", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
 
 function paginaColocar(raiz, id) {
   const antiga = id ? Estante.achar(id) : null;
   if (id && !antiga) { location.hash = "#/colocar"; return; }
-  const s = antiga ? structuredClone(antiga) : { id: "", nome: "", inicio: null, fim: null, generos: [], plataforma: "", status: "assistida", nota: null, temporadas: [], vistos: 0 };
+  const s = antiga ? structuredClone(antiga) : { id: "", nome: "", inicio: null, fim: null, generos: [], plataformas: [], status: "assistida", nota: null, temporadas: [], vistos: 0 };
   /* Linhas de temporada: { q: episódios ou "", c: comentário } */
   let linhas = [];
   const lerLinhas = () => {
@@ -12,7 +14,7 @@ function paginaColocar(raiz, id) {
     linhas = temLista(s) ? s.temporadas.map((q, i) => ({ q, c: com[i + 1] || "" })) : Array.from({ length: s.temporadas || 0 }, (_, i) => ({ q: "", c: com[i + 1] || "" }));
   };
   lerLinhas();
-  const plataformas = [...new Set(Estante.series.map((x) => x.plataforma).filter(Boolean))].sort();
+  const plataformas = [...new Set([...PLATAFORMAS, ...Estante.series.flatMap((x) => x.plataformas || [])])];
 
   raiz.innerHTML = `<div class="pagina"><div class="colocar">
   <section class="vitrine" aria-label="Como vai ficar na estante">
@@ -23,7 +25,7 @@ function paginaColocar(raiz, id) {
   <form id="form" novalidate>
     <div class="campo"><label for="nome">Qual série?</label>
       <input class="grande" id="nome" autocomplete="off" value="${esc(s.nome)}">
-      <div class="acoes" style="margin-top:6px"><button type="button" class="botao vazado" id="buscar">Buscar os dados</button><small>Traz anos, temporadas, episódios e pôster do <a href="https://www.tvmaze.com" style="text-decoration:underline">TVmaze</a>. Se não achar, tente o nome em inglês.</small></div>
+      <div class="acoes" style="margin-top:6px"><button type="button" class="botao vazado" id="buscar">Buscar os dados</button><small>Traz anos, temporadas, episódios e capa do <a href="https://www.tvmaze.com" style="text-decoration:underline">TVmaze</a>. Se não achar, tente o nome em inglês.</small></div>
       <div class="resultados" id="resultados" aria-live="polite"></div></div>
     <fieldset><legend>Em que pé está?</legend><div class="opcoes">${[["assistida", "Assistida"], ["assistindo", "Assistindo"], ["larguei", "Larguei"], ["pausa", "Em pausa"], ["quero", "Quero ver"]].map(([k, n]) => `<label><input type="radio" name="status" value="${k}"${s.status === k ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></fieldset>
     <div class="dupla" id="parou"><label class="campo">Parei na temporada<input id="pt" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[0] || "" : ""}"></label><label class="campo">No episódio<input id="pe" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[1] || "" : ""}"></label></div>
@@ -31,10 +33,10 @@ function paginaColocar(raiz, id) {
     <label class="campo">O que você achou?<textarea id="texto" placeholder="Escreva do seu jeito">${esc(s.texto || "")}</textarea></label>
     <div class="dupla">
       <label class="campo">Personagem favorito<input id="personagem" value="${esc(s.personagem || "")}"></label>
-      <label class="campo">Onde você viu<input id="plataforma" list="plats" value="${esc(s.plataforma || "")}"><datalist id="plats">${plataformas.map((p) => `<option>${esc(p)}</option>`).join("")}</datalist></label>
       <label class="campo">Quando você viu<input id="assistido" placeholder="2024 a 2026" value="${esc(s.assistido || "")}"></label>
       <label class="campo">Quantas vezes reviu<input id="revi" type="number" min="0" inputmode="numeric" value="${s.revi || ""}"></label>
     </div>
+    <fieldset><legend>Onde tem hoje</legend><div class="opcoes" id="onde">${plataformas.map((p) => `<label><input type="checkbox" value="${esc(p)}"${(s.plataformas || []).includes(p) ? " checked" : ""}><span>${esc(p)}</span></label>`).join("")}</div></fieldset>
     <div class="dupla"><label class="campo">Gênero principal (cor da caixa)<select id="principal"><option value="">Escolha</option>${ORDEM_GENEROS.map((g) => `<option>${g}</option>`).join("")}</select></label></div>
     <fieldset><legend>Outros gêneros</legend><div class="opcoes" id="outros">${ORDEM_GENEROS.map((g) => `<label><input type="checkbox" value="${g}"><span>${g}</span></label>`).join("")}</div></fieldset>
     <div class="dupla">
@@ -46,7 +48,7 @@ function paginaColocar(raiz, id) {
     <fieldset><legend>Temporadas</legend><div class="temps" id="temps"></div>
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
-    <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>De preferência uma imagem deitada. Ela é reduzida antes de salvar.</small></label>
+    <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
   </form></div></div>`;
@@ -69,7 +71,8 @@ function paginaColocar(raiz, id) {
     s.nome = $("nome").value.trim();
     s.status = raiz.querySelector("[name=status]:checked").value;
     s.texto = $("texto").value.trim();
-    ["personagem", "plataforma", "assistido"].forEach((k) => { s[k] = $(k).value.trim(); });
+    ["personagem", "assistido"].forEach((k) => { s[k] = $(k).value.trim(); });
+    s.plataformas = [...$("onde").querySelectorAll("input:checked")].map((c) => c.value);
     s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10");
     s.imdb = parseFloat($("imdb").value) || null;
     const eram = s.generos, lugar = (g) => (eram.includes(g) ? eram.indexOf(g) : 99);
@@ -145,8 +148,8 @@ function paginaColocar(raiz, id) {
       if (!antiga) $("nome").value = x.name;
       $("inicio").value = (x.premiered || "").slice(0, 4);
       $("fim").value = (x.ended || "").slice(0, 4);
-      const canal = (x.webChannel || x.network || {}).name || "";
-      if (!$("plataforma").value) $("plataforma").value = canal;
+      const canal = CANAIS[(x.webChannel || x.network || {}).name];
+      if (canal && !$("onde").querySelector("input:checked")) $("onde").querySelector(`[value="${canal}"]`).checked = true;
       if (!s.generos.length) {
         const g = [...new Set([...(x.type === "Animation" ? ["Animação"] : []), ...(x.genres || []).map((n) => TRADUZIR[n]).filter(Boolean)])];
         s.generos = g; mostrarGeneros();
@@ -154,6 +157,7 @@ function paginaColocar(raiz, id) {
       const com = linhas.map((l) => l.c);
       linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k, i) => ({ q: porTemp[k], c: com[i] || "" }));
       s.tvmaze = x.id;
+      if (!s.capa) s.capa = await capaDeitada(x);
       if (x.image && !s.poster) s.poster = x.image.original || x.image.medium;
       mostrarTemps(); previa();
       r.innerHTML = '<p class="dica">Pronto. Confira os dados e preencha a sua parte.</p>';
@@ -189,6 +193,19 @@ function paginaColocar(raiz, id) {
     Site.avisar();
     location.hash = "#/serie/" + s.id;
   });
+}
+
+/* Procura no TVmaze uma imagem deitada, para combinar com as outras capas. */
+async function capaDeitada(serie) {
+  try {
+    const r = await fetch("https://api.tvmaze.com/shows/" + serie.id + "/images");
+    if (!r.ok) return "";
+    const fundos = (await r.json()).filter((i) => i.type === "background" && i.resolutions && i.resolutions.original);
+    if (!fundos.length) return "";
+    const url = (fundos.find((i) => i.main) || fundos[0]).resolutions.original.url;
+    try { const img = await fetch(url); if (img.ok) return await reduzir(await img.blob()); } catch (e) {}
+    return url;
+  } catch (e) { return ""; }
 }
 
 async function reduzir(arquivo) {

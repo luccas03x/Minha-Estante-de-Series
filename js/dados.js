@@ -39,6 +39,14 @@ const Estante = {
       rascunho = null;
     }
     this.series = rascunho ? rascunho.series : structuredClone(arquivo.series);
+    /* Rascunhos antigos guardavam uma plataforma só: usa a lista do arquivo. */
+    this.series.forEach((s) => {
+      if (s.plataformas) return;
+      const doArquivo = arquivo.series.find((a) => a.id === s.id);
+      s.plataformas = doArquivo ? doArquivo.plataformas : s.plataforma ? [s.plataforma] : [];
+      if (doArquivo) s.imdb = doArquivo.imdb;
+      delete s.plataforma;
+    });
     this.alterada = !!rascunho;
     this.salvo = rascunho ? rascunho.salvo : null;
   },
@@ -153,6 +161,11 @@ const totalEpisodios = (s) => (temLista(s) ? s.temporadas.reduce((a, b) => a + b
 const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
 const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
 const imagemDe = (s) => s.capa || s.poster || "";
+const decimal = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1 });
+const SEM_STREAMING = "Fora dos streamings";
+const ondeTem = (s) => (s.plataformas && s.plataformas.length ? juntar(s.plataformas) : SEM_STREAMING + " no Brasil");
+/* A linha que aparece embaixo do nome na prévia e nas capas. */
+const resumo = (s) => [anos(s), s.imdb ? "IMDb " + decimal(s.imdb) : ""].filter(Boolean).join(", ");
 const plural = (n, um, varios) => n.toLocaleString("pt-BR") + " " + (n === 1 ? um : varios);
 const semAcento = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const apelido = (t) => semAcento(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -179,6 +192,6 @@ function situacao(s) {
     case "pausa": return p ? "Em pausa na " + p : "Em pausa";
     case "assistindo": return p ? "Assistindo, estou na " + p : "Assistindo";
     case "quero": return p ? "Quero ver, comecei e parei na " + p : "Quero ver";
-    default: return s.revi ? "Assistida, e revi " + plural(s.revi, "vez", "vezes") : "Assistida";
+    default: return "Assistida";
   }
 }
