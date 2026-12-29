@@ -122,18 +122,18 @@ function paginaSerie(raiz, id) {
   const irmas = [...Estante.series].sort(ORDENS.genero[1]).filter((x) => x.status === s.status);
   const i = irmas.indexOf(s), antes = irmas[i - 1], depois = irmas[i + 1];
 
-  raiz.innerHTML = `<article class="pagina">
-  <div class="aberta">
-    <div class="box">
-      <div class="dorso"><span class="nome" style="font-stretch:112%">${esc(s.nome)}</span><span class="numero">${s.nota || ""}</span></div>
-      <div class="frente">${img ? `<img src="${esc(img)}" alt="Capa de ${esc(s.nome)}">` : `<div class="sem-capa" style="background:${texto};color:${fundo}">${esc(s.nome)}</div>`}</div>
+  document.body.classList.toggle("com-faixa", !!img);
+  raiz.innerHTML = `<article class="serie">
+  ${img ? `<div class="faixa"><img src="${esc(img)}" alt="Capa de ${esc(s.nome)}" style="object-position:50% ${s.foco ?? 20}%"></div>` : ""}
+  <div class="miolo">
+  <div class="placa"><h1>${esc(s.nome).replace(/\S*-\S*/g, (p) => `<span style="white-space:nowrap">${p}</span>`)}</h1></div>
+  <p class="situacao">${esc(situacao(s))}${s.top10 ? `. ${s.top10}º no meu Top 10` : ""}</p>
+  <div class="colunas-serie">
+    <div class="textos">
+      ${s.sinopse ? `<section><h2>Sinopse</h2><p>${esc(s.sinopse)}</p></section>` : ""}
+      ${s.texto ? `<section><h2>O que eu achei</h2><p>${esc(s.texto)}</p></section>` : ""}
     </div>
-    <div class="sobre">
-      <h1>${esc(s.nome).replace(/\S*-\S*/g, (p) => `<span style="white-space:nowrap">${p}</span>`)}</h1>
-      <p class="situacao">${esc(situacao(s))}${s.top10 ? `. ${s.top10}º no meu Top 10` : ""}</p>
-      ${s.texto ? `<p class="opiniao">${esc(s.texto)}</p>` : ""}
-      <dl class="ficha">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-    </div>
+    <dl class="ficha">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
   </div>
   ${discos(s)}
   <div class="rodape-caixa">
@@ -142,18 +142,19 @@ function paginaSerie(raiz, id) {
     <span>${depois ? `<a href="#/serie/${depois.id}">Depois na prateleira: ${esc(depois.nome)}</a>` : ""}</span>
   </div>
   ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
-  </article>`;
-  ajustarLombadas(raiz);
+  </div></article>`;
   ajustarTitulo(raiz.querySelector("h1"));
 }
 
-/* Diminui o título até a maior palavra caber e ele ficar em no máximo 3 linhas. */
+/* No computador o nome fica em uma linha só; no celular, pode quebrar em até três. */
 function ajustarTitulo(h) {
-  let t = celular() ? 64 : 112;
+  let t = celular() ? 60 : 112;
+  const minimo = celular() ? 28 : 52;
+  h.style.whiteSpace = celular() ? "" : "nowrap";
   h.style.fontSize = t + "px";
-  h.style.overflowWrap = "normal";
-  while (t > 28 && (h.scrollWidth > h.clientWidth || h.offsetHeight > t * 0.88 * 3.2)) { t -= 4; h.style.fontSize = t + "px"; }
-  h.style.overflowWrap = "";
+  const espaco = h.closest(".miolo").clientWidth - parseFloat(getComputedStyle(h.closest(".miolo")).paddingLeft) * 2 - parseFloat(getComputedStyle(h.closest(".placa")).paddingRight);
+  while (t > minimo && (h.scrollWidth > espaco || h.offsetHeight > t * 0.9 * 3.2)) { t -= 2; h.style.fontSize = t + "px"; }
+  h.style.whiteSpace = h.scrollWidth > espaco ? "" : h.style.whiteSpace;
 }
 
 function discos(s) {

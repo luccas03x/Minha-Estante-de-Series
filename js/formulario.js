@@ -30,6 +30,7 @@ function paginaColocar(raiz, id) {
     <fieldset><legend>Em que pé está?</legend><div class="opcoes">${[["assistida", "Assistida"], ["assistindo", "Assistindo"], ["larguei", "Larguei"], ["pausa", "Em pausa"], ["quero", "Quero ver"]].map(([k, n]) => `<label><input type="radio" name="status" value="${k}"${s.status === k ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></fieldset>
     <div class="dupla" id="parou"><label class="campo">Parei na temporada<input id="pt" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[0] || "" : ""}"></label><label class="campo">No episódio<input id="pe" type="number" min="1" inputmode="numeric" value="${s.parou ? s.parou[1] || "" : ""}"></label></div>
     <fieldset><legend>Que nota você dá?</legend><div class="degraus" id="degraus">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-label="Nota ${i + 1}" style="height:${44 + i * 5}px">${i + 1}</button>`).join("")}</div></fieldset>
+    <label class="campo">Sinopse<textarea id="sinopse" placeholder="Do que a série trata, sem spoiler">${esc(s.sinopse || "")}</textarea></label>
     <label class="campo">O que você achou?<textarea id="texto" placeholder="Escreva do seu jeito">${esc(s.texto || "")}</textarea></label>
     <div class="dupla">
       <label class="campo">Personagem favorito<input id="personagem" value="${esc(s.personagem || "")}"></label>
@@ -49,6 +50,7 @@ function paginaColocar(raiz, id) {
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
     <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
+    <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte"></span></label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
   </form></div></div>`;
@@ -71,6 +73,8 @@ function paginaColocar(raiz, id) {
     s.nome = $("nome").value.trim();
     s.status = raiz.querySelector("[name=status]:checked").value;
     s.texto = $("texto").value.trim();
+    s.sinopse = $("sinopse").value.trim();
+    s.foco = +$("foco").value;
     ["personagem", "assistido"].forEach((k) => { s[k] = $(k).value.trim(); });
     s.plataformas = [...$("onde").querySelectorAll("input:checked")].map((c) => c.value);
     s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10");
@@ -102,6 +106,9 @@ function paginaColocar(raiz, id) {
     const zoom = celular() ? 0.85 : 1.35, img = imagemDe(s), m = medidas({ ...s, nome: s.nome || "Sua série" }, zoom);
     $("cena").innerHTML = lombada({ ...s, nome: s.nome || "Sua série" }, { zoom, link: false }) + `<div class="foto" style="height:${m.altura}px">${img ? `<img src="${esc(img)}" alt="Capa escolhida">` : "<p>A capa aparece aqui</p>"}</div>`;
     ajustarLombadas($("cena"));
+    $("campo-foco").hidden = !img;
+    $("corte").style.backgroundImage = img ? `url("${img}")` : "";
+    $("corte").style.backgroundPosition = "50% " + s.foco + "%";
   }
 
   mostrarGeneros(); mostrarTemps(); previa();
@@ -215,7 +222,7 @@ async function capaDeitada(serie) {
 
 async function reduzir(arquivo) {
   const img = await createImageBitmap(arquivo);
-  const escala = Math.min(1, 1200 / img.width);
+  const escala = Math.min(1, 1600 / img.width);
   const tela = document.createElement("canvas");
   tela.width = Math.round(img.width * escala);
   tela.height = Math.round(img.height * escala);

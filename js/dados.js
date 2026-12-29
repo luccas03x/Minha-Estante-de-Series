@@ -49,7 +49,12 @@ const Estante = {
 
   /* Coloca as mudanças deste navegador em cima de uma lista de séries. */
   aplicar(lista) {
-    const nova = structuredClone(lista).filter((s) => this.mudancas[s.id] !== null).map((s) => this.mudancas[s.id] ? structuredClone(this.mudancas[s.id]) : s);
+    const nova = structuredClone(lista).filter((s) => this.mudancas[s.id] !== null).map((s) => {
+      const m = this.mudancas[s.id];
+      if (!m) return s;
+      /* Mudanças feitas antes de existir sinopse não podem apagar a que está no arquivo. */
+      return { ...("sinopse" in m ? {} : { sinopse: s.sinopse, foco: s.foco }), ...structuredClone(m) };
+    });
     Object.entries(this.mudancas).forEach(([id, s]) => { if (s && !nova.some((x) => x.id === id)) nova.push(structuredClone(s)); });
     return nova;
   },

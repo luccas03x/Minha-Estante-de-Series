@@ -135,19 +135,29 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .publicar a:not(.botao):not(.texto) { text-decoration: underline; text-underline-offset: 4px; }
 .publicar form { max-width: 520px; margin-top: 28px; gap: 14px; }
 
-/* Caixa aberta */
-.aberta { display: flex; flex-wrap: wrap; gap: 36px 64px; align-items: flex-start; }
-.box { position: relative; padding-left: 58px; flex: 0 1 640px; min-width: 0; }
-.box .dorso { position: absolute; left: 0; top: 0; bottom: 0; width: 58px; background: var(--cor); color: var(--fundo); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 0 14px; }
-.box .dorso .nome { writing-mode: vertical-rl; white-space: nowrap; line-height: 1; font-family: var(--titulo); font-weight: 800; font-size: 32px; }
-.box .dorso .numero { font-weight: 850; font-size: 26px; line-height: 1; }
-.box .frente { aspect-ratio: 16 / 9; }
-.box .frente img { width: 100%; height: 100%; object-fit: cover; }
-.sobre { flex: 999 1 460px; min-width: 0; }
-.sobre h1 { font-size: 112px; line-height: .88; font-stretch: 112%; overflow-wrap: break-word; }
+/* Página da série */
+/* No computador, o menu fica por cima da capa. */
+@media (min-width: 760px) {
+  .com-faixa .topo:has(+ .aviso[hidden]) { position: absolute; z-index: 3; left: 0; right: 0; top: 0; color: #fff; }
+  .com-faixa .topo:has(+ .aviso[hidden]) .botao { background: #fff; color: var(--tinta); }
+  .com-faixa .topo:has(+ .aviso[hidden]) :focus-visible { outline-color: #fff; }
+  .faixa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(12, 18, 34, .7), rgba(12, 18, 34, 0) 170px); }
+}
+.serie { overflow-x: clip; }
+.faixa { position: relative; height: clamp(250px, 36vw, 680px); overflow: hidden; }
+.faixa img { width: 100%; height: 100%; object-fit: cover; }
+.miolo { position: relative; max-width: 1440px; margin: 0 auto; padding: 26px var(--margem) 80px; }
+.faixa + .miolo { padding-top: 0; }
+.placa { position: relative; width: fit-content; max-width: 100%; padding-right: 40px; }
+.faixa + .miolo .placa { margin-top: -78px; padding-top: 26px; background: var(--fundo); }
+.faixa + .miolo .placa::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 100vw; margin-right: -1px; background: var(--fundo); }
+.placa h1 { font-size: 112px; line-height: .9; font-stretch: 112%; margin-left: -.03em; }
 .situacao { margin: 18px 0 0; font-size: 20px; font-weight: 700; }
-.opiniao { margin: 20px 0 0; max-width: 62ch; font-size: 20px; white-space: pre-line; }
-.ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px 28px; margin: 28px 0 0; padding-top: 24px; border-top: 3px solid var(--cor); }
+.colunas-serie { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 72px; align-items: start; margin-top: 32px; }
+.textos { display: grid; gap: 28px; }
+.textos h2 { font-size: 26px; margin-bottom: 8px; }
+.textos p { margin: 0; max-width: 64ch; font-size: 19px; white-space: pre-line; }
+.ficha { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 24px; margin: 0; }
 .ficha dt { font-size: 15px; }
 .ficha dd { margin: 1px 0 0; font-size: 21px; font-weight: 700; line-height: 1.25; }
 .discos { margin-top: 56px; }
@@ -158,6 +168,8 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .discos p { margin: 12px 0 0; text-align: center; line-height: 1.35; }
 .rodape-caixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 30px; margin-top: 56px; padding-top: 20px; border-top: 3px solid var(--cor); }
 .rodape-caixa a { padding: 10px 0; font-weight: 600; }
+
+@media (min-width: 760px) and (max-width: 1000px) { .colunas-serie { grid-template-columns: minmax(0, 1fr); } }
 
 /* Notas */
 .pilhas { overflow-x: auto; margin-top: 26px; }
@@ -176,6 +188,8 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .secao { margin-top: 60px; }
 
 /* Formulário */
+.corte { height: 120px; border-radius: 6px; background: #fff center / cover; }
+.campo input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--tinta); }
 .colocar { display: flex; flex-wrap: wrap; gap: 48px 80px; align-items: flex-start; }
 .vitrine { flex: 1 1 400px; min-width: 0; position: sticky; top: 16px; }
 .vitrine h1 { font-size: clamp(36px, 4.4vw, 60px); }
@@ -241,10 +255,11 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .top .dois .nome { font-size: 34px; }
   .top .quatro .nome { font-size: 18px; }
   .frontal { padding: 7px 7px 0; }
-  .box { padding-left: 44px; }
-  .box .dorso { width: 44px; }
-  .box .dorso .nome { font-size: 24px; }
-  .opiniao { font-size: 18px; }
+  .faixa { height: 56vw; }
+  .faixa + .miolo .placa { margin-top: -34px; padding: 18px 24px 0 0; }
+  .colunas-serie { grid-template-columns: minmax(0, 1fr); }
+  .textos p { font-size: 18px; }
+  .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .discos p { font-size: 15px; }
   .vitrine { position: static; }
   .cena { padding-left: 10px; padding-right: 10px; min-height: 0; }

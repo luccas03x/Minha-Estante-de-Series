@@ -14,6 +14,7 @@ const Site = {
     esconderPrevia();
     document.body.style.removeProperty("--fundo");
     document.body.style.removeProperty("--cor");
+    document.body.classList.remove("com-faixa");
     this.redesenhar = null;
     let nome = "estante";
     if (pagina === "serie") { nome = "serie"; paginaSerie(this.raiz, id); }
@@ -37,10 +38,10 @@ const Site = {
     alvo.style.viewTransitionName = "caixa";
     const t = document.startViewTransition(() => {
       this.abrir();
-      const d = this.raiz.querySelector(".box .dorso");
+      const d = this.raiz.querySelector(".placa");
       if (d) d.style.viewTransitionName = "caixa";
     });
-    t.finished.finally(() => { const d = this.raiz.querySelector(".box .dorso"); if (d) d.style.viewTransitionName = ""; this.raiz.focus({ preventScroll: true }); });
+    t.finished.finally(() => { const d = this.raiz.querySelector(".placa"); if (d) d.style.viewTransitionName = ""; this.raiz.focus({ preventScroll: true }); });
   },
 
   avisar(texto) {
