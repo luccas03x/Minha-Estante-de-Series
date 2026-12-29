@@ -167,7 +167,7 @@ function discos(s) {
   const claro = "color-mix(in srgb, var(--cor) 26%, var(--fundo))";
   let conta = 0, html = "";
   for (let t = 1; t <= n; t++) {
-    let pintura, legenda = "", fala = "";
+    let pintura, legenda = "";
     if (temLista(s)) {
       const q = s.temporadas[t - 1];
       const pulei = (s.pulados || []).filter((p) => p[0] === t).map((p) => p[1]);
@@ -179,14 +179,13 @@ function discos(s) {
         fatias.push(`${cor} ${(e * passo).toFixed(2)}deg ${((e + 1) * passo - vao).toFixed(2)}deg`, `var(--fundo) ${((e + 1) * passo - vao).toFixed(2)}deg ${((e + 1) * passo).toFixed(2)}deg`);
       }
       pintura = `conic-gradient(${fatias.join(",")})`;
-      legenda = `<strong>${plural(q, "episódio", "episódios")}</strong>`;
-      if (pulei.length) fala = ", menos o episódio " + juntar(pulei);
+      legenda = `<strong>${plural(q, "episódio", "episódios")}</strong>${pulei.length ? "<br>Não vi " + juntar(pulei.map((e) => "o " + e)) : ""}`;
     } else {
       const vista = s.status === "assistida" || (s.parou && t < s.parou[0]);
       pintura = vista ? "var(--cor)" : claro;
       legenda = `<strong>Temporada ${t}</strong>`;
     }
-    html += `<div><div class="disco" style="background:${pintura}" role="img" aria-label="Temporada ${t}${fala}"><span aria-hidden="true">${t}</span></div><p>${legenda}</p></div>`;
+    html += `<div><div class="disco" style="background:${pintura}" role="img" aria-label="Temporada ${t}"><span aria-hidden="true">${t}</span></div><p>${legenda}</p></div>`;
   }
   let resto;
   if (vistos >= total) resto = total === 1 ? "visto" : "todos vistos";
