@@ -34,24 +34,28 @@ function tempoTotal() {
     <span><b class="numero">${dias}</b>${dias === 1 ? "dia" : "dias"}</span><span><b class="numero">${dois(horas)}:${dois(minutos)}</b>horas vendo séries</span></div>`;
 }
 
-/* Os números sobem de zero até o total, uma vez a cada vez que o site é aberto. */
-let tempoContado = false;
+/* Os números sobem de zero até o total quando o site é aberto.
+   A página é redesenhada quando a fonte carrega, então a contagem guarda o início e continua de onde estava. */
+let inicioContagem = null;
 function contarTempo(raiz) {
   const [dias, horas] = raiz.querySelectorAll(".tempo b");
-  if (tempoContado || !dias || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  tempoContado = true;
-  const total = Estante.series.reduce((a, s) => a + tempoVisto(s), 0), duracao = 1800, inicio = performance.now();
+  if (!dias || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const duracao = 3500;
+  if (inicioContagem === null) inicioContagem = performance.now();
+  const inicio = inicioContagem;
+  if (performance.now() - inicio >= duracao) return;
+  const total = Estante.series.reduce((a, s) => a + tempoVisto(s), 0);
   /* Guarda o lugar do número final, para nada andar enquanto conta. */
   const largura = [dias.offsetWidth, horas.offsetWidth];
   [dias, horas].forEach((b, i) => { b.style.minWidth = largura[i] + "px"; });
   const passo = (agora) => {
     if (!dias.isConnected) return;
-    const p = Math.min(1, Math.max(0, agora - inicio) / duracao), t = Math.round(total * (1 - (1 - p) ** 4));
+    const p = Math.min(1, Math.max(0, agora - inicio) / duracao), t = Math.round(total * (1 - (1 - p) ** 3));
     dias.textContent = Math.floor(t / 1440);
     horas.textContent = dois(Math.floor(t / 60) % 24) + ":" + dois(t % 60);
     if (p < 1) requestAnimationFrame(passo);
   };
-  passo(inicio);
+  passo(performance.now());
 }
 
 function paginaEstante(raiz) {
@@ -226,7 +230,7 @@ function discos(s) {
   if (vistos >= total) resto = total === 1 ? "visto" : "todos vistos";
   else if (!vistos) resto = "nenhum visto ainda";
   else resto = "vi " + vistos.toLocaleString("pt-BR");
-  return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n < 9 ? n : Math.min(7, Math.ceil(n / 2))}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
+  return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n < 9 ? n : Math.min(7, Math.ceil(n / 2))}"><h2>${plural(n, "temporada", "temporadas")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
 }
 
 /* Top 10: os pôsteres em pé, os 4 primeiros em cima e os outros 6 embaixo */
@@ -262,7 +266,7 @@ function paginaNotas(raiz) {
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><div><h1>Minhas notas</h1>
   <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div>
-  <div class="tempo"><span><b class="numero">${media(comNota, "nota")}</b>minha nota média</span><span><b class="numero">${media(comNota.filter((s) => s.imdb), "imdb")}</b>média delas no IMDb</span></div></div>
+  <div class="tempo"><span><b class="numero">${media(comNota, "nota")}</b>minha nota média</span><span><b class="numero">${media(comNota.filter((s) => s.imdb), "imdb")}</b>média no IMDb</span></div></div>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
