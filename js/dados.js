@@ -6,7 +6,6 @@ const GENEROS = {
   "Crime": ["#F2B632", "#14213D"],
   "Comédia": ["#F58FB4", "#14213D"],
   "Herói": ["#2363B0", "#FFFFFF"],
-  "Drama": ["#55565E", "#FFFFFF"],
   "Romance": ["#C2267E", "#FFFFFF"],
   "Suspense": ["#2B2F77", "#FFFFFF"],
   "Terror": ["#0E0E10", "#FFFFFF"],
@@ -15,6 +14,7 @@ const GENEROS = {
   "Zumbi": ["#5E6B22", "#FFFFFF"],
   "História": ["#8A5230", "#FFFFFF"],
   "Teen": ["#F28A3B", "#14213D"],
+  "Drama": ["#55565E", "#FFFFFF"],
   "Ficção Científica": ["#6C49B8", "#FFFFFF"],
   "Fantasia Medieval": ["#9FB0BF", "#14213D"],
   "Ação": ["#CF3A29", "#FFFFFF"]

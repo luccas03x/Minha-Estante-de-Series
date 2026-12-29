@@ -247,8 +247,10 @@ function paginaTop10(raiz) {
   const porGenero = {};
   top.forEach((s) => { const g = (s.generos || [])[0]; if (g) porGenero[g] = (porGenero[g] || 0) + 1; });
   const legenda = top.length ? `<ul class="legenda" aria-label="Gêneros do meu Top 10">${Object.entries(porGenero).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<li><i style="background:${GENEROS[g] ? GENEROS[g][0] : "var(--tinta)"}"></i>${esc(g)} <b>${n}</b></li>`).join("")}</ul>` : "";
+  /* Só vale enquanto as duas primeiras séries que eu vi continuarem no topo. */
+  const asPrimeiras = top.slice(0, 2).map((s) => s.id).sort().join() === "prison-break,the-walking-dead";
   raiz.innerHTML = `<div class="pagina"><div class="abertura"><div><h1>Meu Top 10</h1>
-  <p>As dez séries que eu mais gostei de ver até hoje, em ordem. A faixa embaixo do pôster é a cor do gênero principal.</p></div>${legenda}</div>
+  <p>As dez séries que eu mais gostei de ver até hoje, em ordem.${asPrimeiras ? " As duas do topo são também as duas primeiras que eu assisti, em 2016." : ""}</p></div>${legenda}</div>
   ${top.length ? `<ol class="top">${top.map(item).join("")}</ol>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 
@@ -265,14 +267,14 @@ function paginaNotas(raiz) {
   const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><div><h1>Minhas notas</h1>
-  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div>
+  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. As que eu larguei no meio também entram.</p></div>
   <div class="tempo"><span><b class="numero">${media(comNota, "nota")}</b>minha nota média</span><span><b class="numero">${media(comNota.filter((s) => s.imdb), "imdb")}</b>média no IMDb</span></div></div>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
   </div></div>
   ${largadas.length ? `<section class="secao"><h2>Quanto eu vi antes de largar</h2><div class="largadas">${largadas.map(({ s, p }) => `<a href="#/serie/${s.id}" data-id="${s.id}"><span class="linha"><strong>${esc(s.nome)}</strong><span>${s.vistos || 0} de ${totalEpisodios(s)}</span></span><span class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${coresDe(s)[0]}"></i></span></a>`).join("")}</div></section>` : ""}
-  <section class="secao"><h2>Já vi ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Vendo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
+  <section class="secao"><h2>Já assisti ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Assistindo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
   </div>`;
   raiz.querySelectorAll(".coluna a").forEach((a) => {
     let l = 15, e = parseFloat(a.style.fontStretch);
