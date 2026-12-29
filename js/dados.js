@@ -188,6 +188,8 @@ const episodiosVistos = (s) => {
 const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
 const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
 const imagemDe = (s) => s.capa || s.poster || "";
+/* Tempo que eu passei vendo cada série, em minutos. Sem a duração anotada, conta 45 por episódio. */
+const tempoVisto = (s) => episodiosVistos(s) * (s.minutos || 45);
 const decimal = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1 });
 const SEM_STREAMING = "Fora dos meus streamings";
 const ondeTem = (s) => (s.plataformas && s.plataformas.length ? juntar(s.plataformas) : SEM_STREAMING);

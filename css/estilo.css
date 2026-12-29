@@ -177,6 +177,12 @@ img.cartaz { border-bottom: 9px solid var(--genero); }
 @media (min-width: 760px) and (max-width: 1000px) { .colunas-serie { grid-template-columns: minmax(0, 1fr); } }
 
 /* Notas */
+/* Tempo total, no topo das notas */
+.abertura > div > p { margin-top: 18px; max-width: 46ch; text-wrap: balance; }
+.tempo { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; align-items: center; gap: 10px 26px; padding: 20px 26px 18px; border-radius: 4px; background: var(--tinta); color: #fff; }
+.tempo span { font-size: 16px; line-height: 1.3; }
+.tempo b { display: block; font-size: 52px; font-weight: 850; line-height: 1; }
+.tempo small { grid-column: 1 / -1; font-size: 15px; }
 .pilhas { overflow-x: auto; margin-top: 26px; }
 .pilhas > div { min-width: 1080px; }
 .pilhas .colunas { display: grid; gap: 14px; align-items: end; padding: 0 20px; }
@@ -260,6 +266,9 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .modos button { flex: 1; }
   .generos { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(var(--margem) * -1); padding-bottom: 4px; }
   .generos button { flex: none; }
+  .tempo { width: 100%; gap: 10px 14px; padding: 16px 18px; }
+  .tempo svg { width: 46px; }
+  .tempo b { font-size: 42px; }
   .top { row-gap: 28px; margin-top: 26px; }
   .top li:nth-child(n) { grid-column: span 6; }
   .faixa { height: 56vw; }

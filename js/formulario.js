@@ -1,6 +1,13 @@
 /* Colocar ou editar uma série, com a caixa mudando ao vivo. */
 const PLATAFORMAS = ["Netflix", "Prime Video", "HBO Max", "Disney+", "Crunchyroll"];
 const CANAIS = { "Netflix": "Netflix", "Prime Video": "Prime Video", "Amazon Prime Video": "Prime Video", "HBO": "HBO Max", "HBO Max": "HBO Max", "Max": "HBO Max", "Disney+": "Disney+", "Hulu": "Disney+", "FX": "Disney+", "Crunchyroll": "Crunchyroll" };
+/* Canais dos Estados Unidos sem comercial. Nos outros, o TVmaze conta o intervalo: 30 minutos são 22 de série, e 60 são 44. */
+const SEM_COMERCIAL = ["HBO", "Showtime", "Starz", "Cinemax", "Paramount+ with Showtime"];
+function duracaoDe(x) {
+  const m = Math.round(x.averageRuntime || x.runtime || 0), canal = x.network;
+  const comIntervalo = canal && canal.country && canal.country.code === "US" && !SEM_COMERCIAL.includes(canal.name);
+  return comIntervalo ? { 30: 22, 60: 44 }[m] || m : m;
+}
 const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Terror", "Romance": "Romance", "Thriller": "Suspense", "Mystery": "Mistério", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
 
 function paginaColocar(raiz, id) {
@@ -61,6 +68,7 @@ function paginaColocar(raiz, id) {
       <p class="dica" id="temps-dica" style="margin-top:8px">"Eu vi" se preenche sozinho. Mude só a temporada que você não viu inteira.</p>
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
       <label class="campo" style="margin-top:14px">Episódios que você pulou<input id="pulados" placeholder="Ex: T2 E4, T3 E6" value="${(s.pulados || []).map(([t, e]) => "T" + t + " E" + e).join(", ")}"><small>Só os que ficaram para trás. Deixe vazio se viu tudo.</small></label>
+      <label class="campo" style="margin-top:14px;max-width:260px">Minutos por episódio<input id="minutos" type="number" min="1" inputmode="numeric" placeholder="Ex: 45" value="${s.minutos || ""}"><small>Entra na conta do tempo total, em Notas.</small></label>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
     <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
     <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte" aria-hidden="true"><span class="corte-foto"><span class="corte-menu"><span>Estante</span><span>Top 10</span><span>Notas</span><b>Colocar na estante</b></span></span><span class="corte-nome"><span id="corte-nome"></span></span></span><small>É assim que o topo da página da série vai ficar.</small></label>
@@ -117,7 +125,7 @@ function paginaColocar(raiz, id) {
     s.foco = +$("foco").value;
     ["personagem", "assistido"].forEach((k) => { s[k] = $(k).value.trim(); });
     s.plataformas = [...$("onde").querySelectorAll("input:checked")].map((c) => c.value);
-    s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10");
+    s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10"); s.minutos = inteiro("minutos");
     s.imdb = parseFloat($("imdb").value) || null;
     const eram = s.generos, lugar = (g) => (eram.includes(g) ? eram.indexOf(g) : 99);
     s.generos = [$("principal").value, ...[...$("outros").querySelectorAll("input:checked")].map((c) => c.value).filter((g) => g !== $("principal").value).sort((a, b) => lugar(a) - lugar(b))].filter(Boolean);
@@ -228,6 +236,7 @@ function paginaColocar(raiz, id) {
       }
       linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k, i) => ({ q: porTemp[k], v: linhas[i] ? linhas[i].v : null }));
       s.tvmaze = x.id;
+      if (!$("minutos").value) $("minutos").value = duracaoDe(x) || "";
       if (!s.capa) s.capa = await capaDeitada(x);
       if (x.image && !s.poster) s.poster = x.image.original || x.image.medium;
       mostrarTemps(); previa();
