@@ -7,12 +7,24 @@ function paginaColocar(raiz, id) {
   const antiga = id ? Estante.achar(id) : null;
   if (id && !antiga) { location.hash = "#/colocar"; return; }
   const s = antiga ? structuredClone(antiga) : { id: "", nome: "", inicio: null, fim: null, generos: [], plataformas: [], status: "assistida", nota: null, temporadas: [], vistos: 0 };
-  /* Linhas de temporada: { q: episódios ou "" } */
-  let linhas = [];
-  const lerLinhas = () => {
-    linhas = temLista(s) ? s.temporadas.map((q) => ({ q })) : Array.from({ length: s.temporadas || 0 }, () => ({ q: "" }));
+  /* Linhas de temporada. q: episódios que ela tem, ou "". v: quantos eu vi, ou null para deduzir sozinho. */
+  let linhas = temLista(s) ? s.temporadas.map((q) => ({ q, v: null })) : Array.from({ length: s.temporadas || 0 }, () => ({ q: "", v: null }));
+  if (antiga) vistosPorTemporada(antiga).forEach((v, i) => { if (v !== deduzir()[i]) linhas[i].v = v; });
+
+  /* Quantos eu vi em cada temporada, pelo lugar em que parei e pelos episódios que pulei. */
+  function deduzir() {
+    return linhas.map((l, i) => {
+      const t = i + 1, q = l.q || 0;
+      const ate = (e) => Math.min(q, e) - (s.pulados || []).filter((p) => p[0] === t && p[1] <= Math.min(q, e)).length;
+      if (s.status === "assistida") return ate(q);
+      if (!s.parou || t > s.parou[0]) return 0;
+      return t < s.parou[0] ? ate(q) : ate((s.parou[1] || 1) - 1);
+    });
+  }
+  const vistosAgora = () => {
+    const d = deduzir();
+    return linhas.map((l, i) => (l.v === null ? d[i] : Math.max(0, Math.min(l.v, (l.q || 0) - puladosNa(s, i + 1)))));
   };
-  lerLinhas();
   const plataformas = [...new Set([...PLATAFORMAS, ...Estante.series.flatMap((x) => x.plataformas || [])])];
 
   raiz.innerHTML = `<div class="pagina"><div class="colocar">
@@ -33,7 +45,7 @@ function paginaColocar(raiz, id) {
     <label class="campo">O que você achou?<textarea id="texto" placeholder="Escreva do seu jeito">${esc(s.texto || "")}</textarea></label>
     <div class="dupla">
       <label class="campo">Personagem favorito<input id="personagem" value="${esc(s.personagem || "")}"></label>
-      <label class="campo">Quando você viu<input id="assistido" placeholder="2024 a 2026" value="${esc(s.assistido || "")}"></label>
+      <label class="campo">Quando você viu<input id="assistido" placeholder="Ex: 2024 a 2026" value="${esc(s.assistido || "")}"></label>
       <label class="campo">Quantas vezes reviu<input id="revi" type="number" min="0" inputmode="numeric" value="${s.revi || ""}"></label>
     </div>
     <fieldset><legend>Onde tem hoje</legend><div class="opcoes" id="onde">${plataformas.map((p) => `<label><input type="checkbox" value="${esc(p)}"${(s.plataformas || []).includes(p) ? " checked" : ""}><span>${esc(p)}</span></label>`).join("")}</div></fieldset>
@@ -45,12 +57,13 @@ function paginaColocar(raiz, id) {
       <label class="campo">Nota no IMDb<input id="imdb" type="number" step="0.1" min="0" max="10" inputmode="decimal" value="${s.imdb || ""}"></label>
       <label class="campo">Posição no Top 10<select id="top10"><option value="">Fora do Top 10</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${s.top10 === i + 1 ? " selected" : ""}>${i + 1}º</option>`).join("")}</select></label>
     </div>
-    <fieldset><legend>Temporadas</legend><div class="temps" id="temps"></div>
+    <fieldset><legend>Temporadas</legend><div class="temps-titulo" id="temps-titulo" aria-hidden="true"><span></span><span>Total</span><span>Eu vi</span></div><div class="temps" id="temps"></div>
+      <p class="dica" id="temps-dica" style="margin-top:8px">"Eu vi" se preenche sozinho. Mude só a temporada que você não viu inteira.</p>
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
-      <label class="campo" style="margin-top:14px">Episódios que você pulou<input id="pulados" placeholder="T2 E4, T3 E6" value="${(s.pulados || []).map(([t, e]) => "T" + t + " E" + e).join(", ")}"><small>Só os que ficaram para trás. Deixe vazio se viu tudo.</small></label>
+      <label class="campo" style="margin-top:14px">Episódios que você pulou<input id="pulados" placeholder="Ex: T2 E4, T3 E6" value="${(s.pulados || []).map(([t, e]) => "T" + t + " E" + e).join(", ")}"><small>Só os que ficaram para trás. Deixe vazio se viu tudo.</small></label>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
     <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
-    <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte"></span></label>
+    <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte" aria-hidden="true"><span class="corte-foto"><span class="corte-menu"><span>Estante</span><span>Top 10</span><span>Notas</span><b>Colocar na estante</b></span></span><span class="corte-nome"><span id="corte-nome"></span></span></span><small>É assim que o topo da página da série vai ficar.</small></label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
   </form></div></div>`;
@@ -64,9 +77,36 @@ function paginaColocar(raiz, id) {
     $("outros").querySelectorAll("input").forEach((c) => { c.checked = s.generos.includes(c.value); c.disabled = c.value === s.generos[0]; c.parentElement.hidden = c.disabled; });
   }
   function mostrarTemps() {
-    $("temps").innerHTML = linhas.map((l, i) => `<div><strong>T${i + 1}</strong><input type="number" min="1" inputmode="numeric" data-i="${i}" data-c="q" value="${l.q}" placeholder="Episódios" aria-label="Episódios da temporada ${i + 1}"></div>`).join("");
+    $("temps").innerHTML = linhas.map((l, i) => `<div><strong>T${i + 1}</strong><input type="number" min="1" inputmode="numeric" data-i="${i}" data-c="q" value="${l.q}" placeholder="Episódios" aria-label="Episódios da temporada ${i + 1}"><input type="number" min="0" inputmode="numeric" data-i="${i}" data-c="v" aria-label="Quantos eu vi da temporada ${i + 1}"></div>`).join("");
+    $("temps-titulo").hidden = $("temps-dica").hidden = !linhas.length;
     $("menos").hidden = !linhas.length;
     $("campo-total").hidden = linhas.length > 0 && linhas.every((l) => l.q > 0);
+  }
+
+  /* Atualiza a coluna "Eu vi", menos o campo em que a pessoa está digitando. */
+  function mostrarVistos() {
+    const v = vistosAgora();
+    $("temps").querySelectorAll("[data-c=v]").forEach((c) => {
+      const i = +c.dataset.i;
+      c.disabled = !linhas[i].q;
+      if (c !== document.activeElement) c.value = linhas[i].q ? v[i] : "";
+    });
+  }
+
+  /* Mudou o "Eu vi" de uma série não terminada: acerta também o lugar em que parei. */
+  function acertarParada() {
+    const v = vistosAgora();
+    let i = v.length - 1;
+    while (i >= 0 && !v[i]) i--;
+    if (i < 0) { $("pt").value = $("pe").value = ""; return; }
+    const t = i + 1, q = linhas[i].q, pulou = (e) => s.pulados.some((p) => p[0] === t && p[1] === e);
+    let e = 1, faltam = v[i];
+    while (e <= q && (faltam > 0 || pulou(e))) { if (!pulou(e)) faltam--; e++; }
+    const lugar = e <= q ? [t, e] : t < linhas.length ? [t + 1, 1] : [t, q];
+    const atual = s.parou || [];
+    /* Quem anotou o último episódio visto, e não o próximo, continua com a anotação. */
+    if (atual[0] === t && atual[1] === e - 1) return;
+    $("pt").value = lugar[0]; $("pe").value = lugar[1];
   }
 
   function ler() {
@@ -84,23 +124,24 @@ function paginaColocar(raiz, id) {
     if (linhas.length && linhas.every((l) => l.q > 0)) { s.temporadas = linhas.map((l) => l.q); delete s.episodios; }
     else { s.temporadas = linhas.length; s.episodios = inteiro("total") || linhas.reduce((a, l) => a + (l.q || 0), 0); }
     delete s.comentarios;
-    const parouAntes = JSON.stringify(s.parou || null);
     s.parou = s.status !== "assistida" && inteiro("pt") ? [inteiro("pt"), inteiro("pe")].filter(Boolean) : null;
     /* Só aceita episódios que existem na lista de temporadas. */
     s.pulados = [...$("pulados").value.matchAll(/T\s*(\d+)\s*E\s*(\d+)/gi)].map((m) => [+m[1], +m[2]])
       .filter(([t, e], i, l) => temLista(s) && e > 0 && e <= (s.temporadas[t - 1] || 0) && l.findIndex((x) => x[0] === t && x[1] === e) === i)
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    if (s.status === "assistida") s.vistos = episodiosVistos(s);
-    else if (parouAntes !== JSON.stringify(s.parou) || !antiga || antiga.status !== s.status || JSON.stringify(antiga.temporadas) !== JSON.stringify(s.temporadas)) {
-      if (!s.parou) s.vistos = 0;
-      else if (temLista(s)) s.vistos = Math.min(totalEpisodios(s), s.temporadas.slice(0, s.parou[0] - 1).reduce((a, b) => a + b, 0) + Math.max(0, (s.parou[1] || 1) - 1));
-      else s.vistos = Math.round(totalEpisodios(s) * (s.parou[0] - 1) / Math.max(1, quantasTemporadas(s)));
-    } else s.vistos = antiga.vistos;
+    delete s.vi;
+    if (temLista(s)) {
+      const v = vistosAgora();
+      s.vistos = v.reduce((a, b) => a + b, 0);
+      if (JSON.stringify(vistosPorTemporada(s)) !== JSON.stringify(v)) s.vi = v;
+    } else if (s.status === "assistida") s.vistos = episodiosVistos(s);
+    else s.vistos = s.parou ? Math.round(totalEpisodios(s) * (s.parou[0] - 1) / Math.max(1, quantasTemporadas(s))) : 0;
   }
 
   function previa() {
     ler();
     $("parou").hidden = s.status === "assistida";
+    mostrarVistos();
     $("degraus").querySelectorAll("button").forEach((b) => {
       const n = +b.dataset.n, liga = s.nota && n <= s.nota, c = coresDe(s);
       b.style.background = liga ? c[0] : "#fff"; b.style.color = liga ? c[1] : "#14213D";
@@ -110,21 +151,43 @@ function paginaColocar(raiz, id) {
     $("cena").innerHTML = lombada({ ...s, nome: s.nome || "Sua série" }, { zoom, link: false }) + `<div class="foto" style="height:${m.altura}px">${img ? `<img src="${esc(img)}" alt="Capa escolhida">` : "<p>A capa aparece aqui</p>"}</div>`;
     ajustarLombadas($("cena"));
     $("campo-foco").hidden = !img;
-    $("corte").style.backgroundImage = img ? `url("${img}")` : "";
-    $("corte").style.backgroundPosition = "50% " + s.foco + "%";
+    const foto = $("corte").firstElementChild, nome = $("corte-nome"), [fundo, letra] = coresDe(s);
+    foto.style.backgroundImage = img ? `url("${img}")` : "";
+    foto.style.backgroundPosition = "50% " + s.foco + "%";
+    $("corte").style.setProperty("--fundo", fundo); $("corte").style.setProperty("--cor", letra);
+    nome.textContent = s.nome || "Sua série";
+    let t = celular() ? 13 : 7.8;
+    do { nome.style.fontSize = t + "cqw"; t -= 0.3; } while (t > 3 && nome.offsetWidth > $("corte").clientWidth * 0.92);
   }
 
   mostrarGeneros(); mostrarTemps(); previa();
 
+  const outroLado = {};
   $("form").addEventListener("input", (e) => {
     const d = e.target.dataset;
+    if (d.c === "v") {
+      const n = parseInt(e.target.value, 10);
+      linhas[d.i].v = Number.isFinite(n) ? Math.max(0, n) : null;
+      if (s.status !== "assistida" && linhas[d.i].v !== null) acertarParada();
+    }
+    if (e.target.id === "pt" || e.target.id === "pe") {
+      /* O que só repetia a parada antiga volta a ser deduzido. Um buraco que a pessoa marcou antes dela fica. */
+      const d2 = deduzir(), t = inteiro("pt") || 0;
+      linhas.forEach((l, i) => { if (l.v === d2[i] || i + 1 >= t) l.v = null; });
+    }
+    if (e.target.name === "status" && (s.status === "assistida") !== (e.target.value === "assistida")) {
+      const antes = linhas.map((l) => l.v), volta = outroLado.v || [];
+      linhas.forEach((l, i) => { l.v = volta[i] ?? null; });
+      outroLado.v = antes;
+    }
     if (d.c === "q") { linhas[d.i].q = parseInt(e.target.value, 10) || ""; $("campo-total").hidden = linhas.every((l) => l.q > 0); }
     if (e.target.id === "capa") return;
     previa();
     if (e.target.id === "principal") mostrarGeneros();
   });
+  $("temps").addEventListener("focusout", () => setTimeout(() => { if ($("temps")) mostrarVistos(); }));
   $("degraus").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; s.nota = s.nota === +b.dataset.n ? null : +b.dataset.n; previa(); });
-  $("mais").addEventListener("click", () => { linhas.push({ q: "" }); mostrarTemps(); previa(); $("temps").lastElementChild.querySelector("input").focus(); });
+  $("mais").addEventListener("click", () => { linhas.push({ q: "", v: null }); mostrarTemps(); previa(); $("temps").lastElementChild.querySelector("input").focus(); });
   $("menos").addEventListener("click", () => { linhas.pop(); mostrarTemps(); previa(); });
   $("capa").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -163,7 +226,7 @@ function paginaColocar(raiz, id) {
         const g = [...new Set([...(x.type === "Animation" ? ["Animação"] : []), ...(x.genres || []).map((n) => TRADUZIR[n]).filter(Boolean)])];
         s.generos = g; mostrarGeneros();
       }
-      linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k) => ({ q: porTemp[k] }));
+      linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k, i) => ({ q: porTemp[k], v: linhas[i] ? linhas[i].v : null }));
       s.tvmaze = x.id;
       if (!s.capa) s.capa = await capaDeitada(x);
       if (x.image && !s.poster) s.poster = x.image.original || x.image.medium;

@@ -168,7 +168,21 @@ const temLista = (s) => Array.isArray(s.temporadas);
 const quantasTemporadas = (s) => (temLista(s) ? s.temporadas.length : s.temporadas || 0);
 const totalEpisodios = (s) => (temLista(s) ? s.temporadas.reduce((a, b) => a + b, 0) : s.episodios || 0);
 /* pulados: episódios que eu não vi no meio de uma série assistida, como [[2, 4]] para T2 E4 */
-const episodiosVistos = (s) => (s.status === "assistida" ? totalEpisodios(s) - (s.pulados || []).length : s.vistos || 0);
+const puladosNa = (s, t) => (s.pulados || []).filter((p) => p[0] === t).length;
+/* vi: quantos episódios eu vi em cada temporada. Só existe quando não dá para deduzir do resto,
+   como em uma temporada do meio que ficou pela metade. */
+function vistosPorTemporada(s) {
+  if (!temLista(s)) return [];
+  const cabem = s.temporadas.map((q, i) => Math.max(0, q - puladosNa(s, i + 1)));
+  if (s.vi && s.vi.length === cabem.length) return s.vi.map((v, i) => Math.min(v, cabem[i]));
+  if (s.status === "assistida") return cabem;
+  let faltam = s.vistos || 0;
+  return cabem.map((c) => { const v = Math.min(c, faltam); faltam -= v; return v; });
+}
+const episodiosVistos = (s) => {
+  if (s.status !== "assistida") return s.vistos || 0;
+  return temLista(s) ? vistosPorTemporada(s).reduce((a, b) => a + b, 0) : totalEpisodios(s) - (s.pulados || []).length;
+};
 const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
 const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
 const imagemDe = (s) => s.capa || s.poster || "";
@@ -206,6 +220,9 @@ function situacao(s) {
     case "pausa": return p ? "Em pausa na " + p : "Em pausa";
     case "assistindo": return p ? "Assistindo, estou na " + p : "Assistindo";
     case "quero": return p ? "Quero ver, comecei e parei na " + p : "Quero ver";
-    default: return s.pulados && s.pulados.length ? "Assistida, menos " + plural(s.pulados.length, "episódio", "episódios") : "Assistida";
+    default: {
+      const faltou = totalEpisodios(s) - episodiosVistos(s);
+      return faltou > 0 ? "Assistida, menos " + plural(faltou, "episódio", "episódios") : "Assistida";
+    }
   }
 }

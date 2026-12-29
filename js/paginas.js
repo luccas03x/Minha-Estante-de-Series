@@ -161,11 +161,9 @@ function discos(s) {
   const n = quantasTemporadas(s);
   if (!n) return "";
   const total = totalEpisodios(s);
-  const vistos = episodiosVistos(s);
-  /* Até onde eu fui, contando os que pulei no caminho */
-  const alcance = s.status === "assistida" ? total : vistos;
+  const vistos = episodiosVistos(s), porTemporada = vistosPorTemporada(s);
   const claro = "color-mix(in srgb, var(--cor) 26%, var(--fundo))";
-  let conta = 0, html = "";
+  let html = "";
   for (let t = 1; t <= n; t++) {
     let pintura, legenda = "";
     if (temLista(s)) {
@@ -173,9 +171,11 @@ function discos(s) {
       const pulei = (s.pulados || []).filter((p) => p[0] === t).map((p) => p[1]);
       const passo = 360 / q, vao = q === 1 ? 0 : Math.min(2, passo * 0.18);
       const fatias = [];
+      let faltam = porTemporada[t - 1];
       for (let e = 0; e < q; e++) {
-        const cor = conta < alcance && !pulei.includes(e + 1) ? "var(--cor)" : claro;
-        conta++;
+        const vi = faltam > 0 && !pulei.includes(e + 1);
+        if (vi) faltam--;
+        const cor = vi ? "var(--cor)" : claro;
         fatias.push(`${cor} ${(e * passo).toFixed(2)}deg ${((e + 1) * passo - vao).toFixed(2)}deg`, `var(--fundo) ${((e + 1) * passo - vao).toFixed(2)}deg ${((e + 1) * passo).toFixed(2)}deg`);
       }
       pintura = `conic-gradient(${fatias.join(",")})`;

@@ -190,7 +190,13 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .secao { margin-top: 60px; }
 
 /* Formulário */
-.corte { height: 120px; border-radius: 6px; background: #fff center / cover; }
+/* O topo da página da série em miniatura, na mesma proporção. cqw = 1% da largura da miniatura. */
+.corte { display: block; container-type: inline-size; overflow: hidden; border-radius: 6px; background: var(--fundo); color: var(--cor); }
+.corte-foto { display: block; height: 36cqw; background: #fff center / cover; }
+.corte-menu { display: flex; align-items: center; gap: 2.2cqw; height: 12cqw; padding: 0 3cqw 5cqw; color: #fff; font-size: 1.3cqw; background: linear-gradient(rgba(12, 18, 34, .7), rgba(12, 18, 34, 0)); }
+.corte-menu b { margin-left: auto; padding: .7cqw 1.8cqw; border-radius: 3cqw; background: #fff; color: var(--tinta); }
+.corte-nome { display: block; position: relative; width: fit-content; margin-top: -5.4cqw; padding: 1.8cqw 2.8cqw 2cqw 3cqw; background: var(--fundo); font-family: var(--titulo); font-weight: 850; font-stretch: 112%; line-height: .9; white-space: nowrap; }
+.corte-nome span { display: inline-block; }
 .campo input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--tinta); }
 .colocar { display: flex; flex-wrap: wrap; gap: 48px 80px; align-items: flex-start; }
 .vitrine { flex: 1 1 400px; min-width: 0; position: sticky; top: 16px; }
@@ -222,7 +228,10 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .degraus { display: flex; gap: 4px; align-items: flex-end; }
 .degraus button { flex: 1; min-width: 0; border: 0; border-radius: 3px 3px 0 0; font-weight: 700; background: #fff; padding: 0; }
 .temps { display: grid; gap: 8px; }
-.temps > div { display: grid; grid-template-columns: 34px 110px 1fr; gap: 10px; align-items: center; }
+.temps > div, .temps-titulo { display: grid; grid-template-columns: 34px 110px 110px; gap: 10px; align-items: center; }
+.temps-titulo { margin-bottom: 4px; font-size: 15px; font-weight: 600; }
+.temps-titulo[hidden] { display: none; }
+.temps input:disabled { opacity: .45; }
 .temps strong { font-family: var(--titulo); font-weight: 800; }
 .temps input { height: 46px; width: 100%; min-width: 0; padding: 0 12px; background: #fff; border: 2px solid var(--tinta); border-radius: 6px; }
 .resultados { display: grid; gap: 6px; }
@@ -265,7 +274,10 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .discos p { font-size: 15px; }
   .vitrine { position: static; }
   .cena { padding-left: 10px; padding-right: 10px; min-height: 0; }
-  .temps > div { grid-template-columns: 30px 84px 1fr; }
+  .temps > div, .temps-titulo { grid-template-columns: 30px 100px 100px; }
+  .corte-foto { height: 56cqw; }
+  .corte-menu { display: none; }
+  .corte-nome { margin-top: -8.7cqw; padding: 4.6cqw 6cqw 4cqw 5cqw; }
   .degraus { gap: 2px; }
 }
 @media (max-width: 400px) { .topo nav { gap: 16px; } .topo { font-size: 16px; } }
