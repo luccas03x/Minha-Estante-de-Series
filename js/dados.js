@@ -8,6 +8,7 @@ const GENEROS = {
   "Herói": ["#2363B0", "#FFFFFF"],
   "Drama": ["#2B2F77", "#FFFFFF"],
   "Suspense": ["#1C1A2B", "#FFFFFF"],
+  "Mistério": ["#7A1F45", "#FFFFFF"],
   "Animação": ["#12776C", "#FFFFFF"],
   "Zumbi": ["#5E6B22", "#FFFFFF"],
   "História": ["#8A5230", "#FFFFFF"],
@@ -51,9 +52,7 @@ const Estante = {
   aplicar(lista) {
     const nova = structuredClone(lista).filter((s) => this.mudancas[s.id] !== null).map((s) => {
       const m = this.mudancas[s.id];
-      if (!m) return s;
-      /* Mudanças feitas antes de existir sinopse não podem apagar a que está no arquivo. */
-      return { ...("sinopse" in m ? {} : { sinopse: s.sinopse, foco: s.foco }), ...structuredClone(m) };
+      return m ? structuredClone(m) : s;
     });
     Object.entries(this.mudancas).forEach(([id, s]) => { if (s && !nova.some((x) => x.id === id)) nova.push(structuredClone(s)); });
     return nova;
