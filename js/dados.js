@@ -189,8 +189,8 @@ const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
 const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
 const imagemDe = (s) => s.capa || s.poster || "";
 const decimal = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1 });
-const SEM_STREAMING = "Fora dos streamings";
-const ondeTem = (s) => (s.plataformas && s.plataformas.length ? juntar(s.plataformas) : SEM_STREAMING + " no Brasil");
+const SEM_STREAMING = "Fora dos meus streamings";
+const ondeTem = (s) => (s.plataformas && s.plataformas.length ? juntar(s.plataformas) : SEM_STREAMING);
 /* A linha que aparece embaixo do nome na prévia e nas capas. */
 const resumo = (s) => [
   quantasTemporadas(s) ? plural(quantasTemporadas(s), "temporada", "temporadas") : "",
