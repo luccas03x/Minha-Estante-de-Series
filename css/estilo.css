@@ -114,18 +114,19 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .deitada .onde { font: 700 13px/1 "Instrument Sans", sans-serif; background: #fff; color: var(--tinta); padding: 6px 7px; margin-left: auto; }
 
 /* Top 10 */
-.top { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
-.top ol { list-style: none; margin: 0; padding: 0 20px; display: grid; gap: 0 clamp(12px, 1.8vw, 26px); align-items: end; background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
-.top .dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.top .quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.top { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 44px; }
+/* Cada um leva o seu pedaço da tábua, e juntos eles formam a prateleira. */
+.top li { margin-right: -1px; padding: 0 clamp(6px, .9vw, 13px); background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
 .top a { display: block; }
 .top a:hover { text-decoration: none; }
-.frontal { display: block; border-radius: 4px 4px 0 0; padding: 10px 10px 0; transition: transform .18s ease-out; }
-.top a:hover .frontal, .top a:focus-visible .frontal { transform: translateY(-10px); }
-.frontal .foto { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: rgba(255, 255, 255, .25); }
-.frontal .foto img { width: 100%; height: 100%; object-fit: cover; }
-.frontal .nome { display: block; overflow: hidden; white-space: nowrap; font-family: var(--titulo); font-weight: 800; line-height: 1.15; font-size: 24px; padding: 10px 4px 12px; }
-.top .dois .nome { font-size: 48px; padding: 14px 6px 18px; }
+.cartaz { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px 4px 0 0; transition: transform .18s ease-out; }
+.top a:hover .cartaz, .top a:focus-visible .cartaz { transform: translateY(-10px); }
+/* Faixa na cor do gênero, onde o pôster encosta na prateleira */
+img.cartaz { border-bottom: 9px solid var(--genero); }
+/* Série que entrou no Top 10 sem pôster: caixa na cor do gênero, com a capa e o nome. */
+.sem-cartaz { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.sem-cartaz img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.sem-cartaz .nome { padding: 12px; font-family: var(--titulo); font-weight: 800; line-height: 1; font-size: clamp(18px, 1.9vw, 28px); overflow-wrap: anywhere; }
 .top .pe { height: 52px; display: flex; align-items: center; justify-content: center; padding-bottom: 8px; font-weight: 850; font-size: 30px; line-height: 1; }
 
 /* Publicar pelo site */
@@ -258,15 +259,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .modos button { flex: 1; }
   .generos { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(var(--margem) * -1); padding-bottom: 4px; }
   .generos button { flex: none; }
-  .top { row-gap: 28px; margin-top: 26px; }
-  .top ol { padding: 0 10px; }
-  .top .dois { grid-template-columns: minmax(0, 1fr); background: none; padding: 0; row-gap: 28px; }
-  .top .dois li { padding: 0 10px; background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
-  .top .quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); background: none; padding: 0; gap: 28px 12px; }
-  .top .quatro li { padding: 0 6px; background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
-  .top .dois .nome { font-size: 34px; }
-  .top .quatro .nome { font-size: 18px; }
-  .frontal { padding: 7px 7px 0; }
+  .top { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; margin-top: 26px; }
   .faixa { height: 56vw; }
   .faixa + .miolo .placa { margin-top: -34px; padding: 18px 24px 0 0; }
   .colunas-serie { grid-template-columns: minmax(0, 1fr); }

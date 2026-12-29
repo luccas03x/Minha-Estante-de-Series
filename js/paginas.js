@@ -197,23 +197,18 @@ function discos(s) {
   return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n < 9 ? n : Math.min(7, Math.ceil(n / 2))}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
 }
 
-/* Top 10: as caixas de frente, com as duas primeiras maiores */
+/* Top 10: os pôsteres em pé, cinco em cada prateleira (dois no celular) */
 function paginaTop10(raiz) {
   const top = Estante.series.filter((s) => s.top10).sort((a, b) => a.top10 - b.top10);
   const item = (s) => {
-    const img = imagemDe(s), [f, t] = coresDe(s);
-    return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}"><span class="frontal" style="background:${f};color:${t}"><span class="foto">${img ? `<img src="${esc(img)}" alt="">` : ""}</span><span class="nome">${esc(s.nome)}</span></span><span class="pe numero">${s.top10}</span></a></li>`;
+    const [f, t] = coresDe(s), img = imagemDe(s);
+    const frente = s.poster
+      ? `<img class="cartaz" src="${esc(s.poster)}" alt="" width="720" height="1080" style="--genero:${f}">`
+      : `<span class="cartaz sem-cartaz" style="background:${f};color:${t}">${img ? `<img src="${esc(img)}" alt="">` : ""}<span class="nome">${esc(s.nome)}</span></span>`;
+    return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}">${frente}<span class="pe numero">${s.top10}</span></a></li>`;
   };
-  const linhas = [top.slice(0, 2), top.slice(2, 6), top.slice(6, 10)].filter((l) => l.length);
   raiz.innerHTML = `<div class="pagina"><h1>Meu Top 10</h1>
-  ${top.length ? `<div class="top">${linhas.map((l, i) => `<ol start="${l[0].top10}" class="${i ? "quatro" : "dois"}">${l.map(item).join("")}</ol>`).join("")}</div>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
-  /* O nome ocupa a largura da caixa: estica ou aperta a letra até caber em uma linha. */
-  raiz.querySelectorAll(".frontal .nome").forEach((n) => {
-    let e = 125, t = parseFloat(getComputedStyle(n).fontSize);
-    n.style.fontStretch = e + "%";
-    while (n.scrollWidth > n.clientWidth && e > 60) { e -= 5; n.style.fontStretch = e + "%"; }
-    while (n.scrollWidth > n.clientWidth && t > 11) { t -= 1; n.style.fontSize = t + "px"; }
-  });
+  ${top.length ? `<ol class="top">${top.map(item).join("")}</ol>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 
 /* Notas */
