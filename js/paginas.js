@@ -67,7 +67,7 @@ function desenharLista(lista) {
     const series = ordenadas.filter((s) => s.status === k);
     const achadas = series.filter(passa);
     return {
-      chave: k, series, achadas, dica: k === "larguei" ? "o marcador mostra onde parei" : "",
+      chave: k, series, achadas,
       rotulo: nome + ", " + (filtrando ? achadas.length + " de " : "") + plural(series.length, "série", "séries")
     };
   }).filter((g) => g.series.length);
@@ -88,7 +88,7 @@ function desenharLista(lista) {
     lista.innerHTML = grupos.filter((g) => g.achadas.length).map((g) => `<section class="grupo"><h2 style="margin-bottom:14px">${g.rotulo}</h2><div class="pilha">${g.achadas.map((s) => deitada(s, w)).join("")}</div></section>`).join("");
     return;
   }
-  lista.innerHTML = prateleiras(grupos, lista.clientWidth - 42).map((linha) => `<div class="prateleira">${linha.map((t) => `<section class="trecho"><div>${t.series.map((s) => lombada(s, { apagada: filtrando && !passa(s) })).join("")}</div><p>${t.primeiro ? t.rotulo + (t.dica ? ` <span>(${t.dica})</span>` : "") : "&nbsp;"}</p></section>`).join("")}</div>`).join("");
+  lista.innerHTML = prateleiras(grupos, lista.clientWidth - 42).map((linha) => `<div class="prateleira">${linha.map((t) => `<section class="trecho"><div>${t.series.map((s) => lombada(s, { apagada: filtrando && !passa(s) })).join("")}</div><p>${t.primeiro ? t.rotulo : "&nbsp;"}</p></section>`).join("")}</div>`).join("");
   ajustarLombadas(lista);
 }
 

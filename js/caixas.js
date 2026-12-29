@@ -48,7 +48,7 @@ function prateleiras(grupos, larguraTotal) {
   const nova = () => { atual = []; linhas.push(atual); livre = larguraTotal; };
   for (const g of grupos) {
     const larguras = g.series.map((s) => medidas(s).largura + 4);
-    const soma = Math.max(larguras.reduce((a, b) => a + b, 0), g.rotulo.length * 8.6 + (g.dica || "").length * 7.6);
+    const soma = Math.max(larguras.reduce((a, b) => a + b, 0), g.rotulo.length * 8.6);
     if (!atual || (atual.length && soma + 44 > livre)) nova();
     if (atual.length) livre -= 44;
     let trecho = { ...g, series: [], primeiro: true };
@@ -64,7 +64,7 @@ function prateleiras(grupos, larguraTotal) {
       trecho.series.push(s);
       usado += larguras[i];
     });
-    livre -= Math.max(usado, trecho.primeiro ? g.rotulo.length * 8.6 + (g.dica || "").length * 7.6 : 0);
+    livre -= Math.max(usado, trecho.primeiro ? g.rotulo.length * 8.6 : 0);
   }
   return linhas;
 }
