@@ -168,6 +168,8 @@ function baixar(nome, blob) {
 const temLista = (s) => Array.isArray(s.temporadas);
 const quantasTemporadas = (s) => (temLista(s) ? s.temporadas.length : s.temporadas || 0);
 const totalEpisodios = (s) => (temLista(s) ? s.temporadas.reduce((a, b) => a + b, 0) : s.episodios || 0);
+/* pulados: episódios que eu não vi no meio de uma série assistida, como [[2, 4]] para T2 E4 */
+const episodiosVistos = (s) => (s.status === "assistida" ? totalEpisodios(s) - (s.pulados || []).length : s.vistos || 0);
 const generoPrincipal = (s) => (s.generos && s.generos[0]) || "";
 const coresDe = (s) => GENEROS[generoPrincipal(s)] || ["#4D6078", "#FFFFFF"];
 const imagemDe = (s) => s.capa || s.poster || "";
@@ -205,6 +207,6 @@ function situacao(s) {
     case "pausa": return p ? "Em pausa na " + p : "Em pausa";
     case "assistindo": return p ? "Assistindo, estou na " + p : "Assistindo";
     case "quero": return p ? "Quero ver, comecei e parei na " + p : "Quero ver";
-    default: return "Assistida";
+    default: return s.pulados && s.pulados.length ? "Assistida, menos " + plural(s.pulados.length, "episódio", "episódios") : "Assistida";
   }
 }

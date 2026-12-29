@@ -161,22 +161,25 @@ function discos(s) {
   const n = quantasTemporadas(s);
   if (!n) return "";
   const total = totalEpisodios(s);
-  const vistos = s.status === "assistida" ? total : s.vistos || 0;
+  const vistos = episodiosVistos(s);
+  /* Até onde eu fui, contando os que pulei no caminho */
+  const alcance = s.status === "assistida" ? total : vistos;
   const claro = "color-mix(in srgb, var(--cor) 26%, var(--fundo))";
   let conta = 0, html = "";
   for (let t = 1; t <= n; t++) {
     let pintura, legenda = "";
     if (temLista(s)) {
       const q = s.temporadas[t - 1];
+      const pulei = (s.pulados || []).filter((p) => p[0] === t).map((p) => p[1]);
       const passo = 360 / q, vao = q === 1 ? 0 : Math.min(2, passo * 0.18);
       const fatias = [];
       for (let e = 0; e < q; e++) {
-        const cor = conta < vistos ? "var(--cor)" : claro;
+        const cor = conta < alcance && !pulei.includes(e + 1) ? "var(--cor)" : claro;
         conta++;
         fatias.push(`${cor} ${(e * passo).toFixed(2)}deg ${((e + 1) * passo - vao).toFixed(2)}deg`, `var(--fundo) ${((e + 1) * passo - vao).toFixed(2)}deg ${((e + 1) * passo).toFixed(2)}deg`);
       }
       pintura = `conic-gradient(${fatias.join(",")})`;
-      legenda = `<strong>${plural(q, "episódio", "episódios")}</strong>`;
+      legenda = `<strong>${plural(q, "episódio", "episódios")}</strong>${pulei.length ? "<br>Não vi " + juntar(pulei.map((e) => "o " + e)) : ""}`;
     } else {
       const vista = s.status === "assistida" || (s.parou && t < s.parou[0]);
       pintura = vista ? "var(--cor)" : claro;
@@ -189,7 +192,7 @@ function discos(s) {
   if (vistos >= total) resto = total === 1 ? "visto" : "todos vistos";
   else if (!vistos) resto = "nenhum visto ainda";
   else resto = "vi " + vistos.toLocaleString("pt-BR");
-  return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
+  return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n < 9 ? n : Math.min(7, Math.ceil(n / 2))}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
 }
 
 /* Top 10: as caixas de frente, com as duas primeiras maiores */
@@ -214,7 +217,7 @@ function paginaTop10(raiz) {
 /* Notas */
 function paginaNotas(raiz) {
   const comNota = Estante.series.filter((s) => s.nota);
-  const vistos = Estante.series.reduce((a, s) => a + (s.status === "assistida" ? totalEpisodios(s) : s.vistos || 0), 0);
+  const vistos = Estante.series.reduce((a, s) => a + episodiosVistos(s), 0);
   if (!comNota.length) { raiz.innerHTML = '<div class="pagina"><h1>Minhas notas</h1><p class="vazio">Nenhuma série com nota ainda.</p></div>'; return; }
   const menor = Math.min(...comNota.map((s) => s.nota));
   const colunas = [];

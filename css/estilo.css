@@ -163,6 +163,8 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .discos { margin-top: 56px; }
 .discos > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(42%, 168px), 1fr)); gap: 28px 30px; margin-top: 24px; }
 @media (min-width: 760px) { .discos.poucos > div { grid-template-columns: repeat(var(--n), minmax(0, 220px)); justify-content: space-between; } .discos.pouquissimos > div { justify-content: start; } }
+/* Divide as linhas por igual, para nenhum disco ficar sozinho embaixo. */
+@media (min-width: 1100px) { .discos:not(.poucos) > div { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
 .disco { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .disco span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--fundo); display: flex; align-items: center; justify-content: center; font-family: var(--titulo); font-weight: 850; font-size: 36px; line-height: 1; }
 .discos p { margin: 12px 0 0; text-align: center; line-height: 1.35; }

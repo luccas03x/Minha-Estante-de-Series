@@ -48,6 +48,7 @@ function paginaColocar(raiz, id) {
     </div>
     <fieldset><legend>Temporadas</legend><div class="temps" id="temps"></div>
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
+      <label class="campo" style="margin-top:14px">Episódios que você pulou<input id="pulados" placeholder="T2 E4, T3 E6" value="${(s.pulados || []).map(([t, e]) => "T" + t + " E" + e).join(", ")}"><small>Só os que ficaram para trás. Deixe vazio se viu tudo.</small></label>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
     <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
     <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte"></span></label>
@@ -87,7 +88,11 @@ function paginaColocar(raiz, id) {
     linhas.forEach((l, i) => { if (l.c.trim()) s.comentarios[i + 1] = l.c.trim(); });
     const parouAntes = JSON.stringify(s.parou || null);
     s.parou = s.status !== "assistida" && inteiro("pt") ? [inteiro("pt"), inteiro("pe")].filter(Boolean) : null;
-    if (s.status === "assistida") s.vistos = totalEpisodios(s);
+    /* Só aceita episódios que existem na lista de temporadas. */
+    s.pulados = [...$("pulados").value.matchAll(/T\s*(\d+)\s*E\s*(\d+)/gi)].map((m) => [+m[1], +m[2]])
+      .filter(([t, e], i, l) => temLista(s) && e > 0 && e <= (s.temporadas[t - 1] || 0) && l.findIndex((x) => x[0] === t && x[1] === e) === i)
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (s.status === "assistida") s.vistos = episodiosVistos(s);
     else if (parouAntes !== JSON.stringify(s.parou) || !antiga || antiga.status !== s.status || JSON.stringify(antiga.temporadas) !== JSON.stringify(s.temporadas)) {
       if (!s.parou) s.vistos = 0;
       else if (temLista(s)) s.vistos = Math.min(totalEpisodios(s), s.temporadas.slice(0, s.parou[0] - 1).reduce((a, b) => a + b, 0) + Math.max(0, (s.parou[1] || 1) - 1));
@@ -200,7 +205,7 @@ function paginaColocar(raiz, id) {
         if (i < 10) x.top10 = i + 1; else delete x.top10;
       });
     }
-    Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "comentarios" && !Object.keys(s[k]).length)) delete s[k]; });
+    Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "comentarios" && !Object.keys(s[k]).length) || (k === "pulados" && !s[k].length)) delete s[k]; });
     if (!Estante.colocar(s, mexidas)) { erro("O navegador não deixou guardar. Publique agora pelo aviso no topo, antes de fechar a página."); Site.avisar(); return; }
     Site.avisar();
     location.hash = "#/serie/" + s.id;
