@@ -33,8 +33,6 @@ As duas primeiras séries que eu assisti foram **The Walking Dead** e **Prison B
 
 A página funcionava, mas era só mais uma tabela. Até os contadores de séries assistidas e largadas eu tinha que mudar na mão.
 
-Depois de transformar as minhas [anotações da faculdade](https://github.com/luccas03x/Engenharia-de-Software) num site, gostei tanto do resultado que quis fazer o mesmo com as séries. Foi daí que veio a ideia da **estante**.
-
 ## ✨ O que tem no site
 
 - 🗄️ **Estante** com as séries separadas em assistidas, assistindo, larguei, em pausa e quero ver
@@ -57,4 +55,3 @@ Depois de transformar as minhas [anotações da faculdade](https://github.com/lu
 - São **notas e opiniões pessoais**. Alguns textos têm **spoilers**.
 - As séries ficam todas no arquivo `dados/series.js`. Quem visita o site pode mexer na estante, mas a mudança só aparece no navegador da própria pessoa.
 - As **plataformas** e as **notas do IMDb** foram consultadas no [JustWatch](https://www.justwatch.com/br) do Brasil em **29/12/2026** e podem mudar com o tempo.
-- As **capas e os pôsteres** pertencem aos seus donos e estão aqui só para ilustrar.
