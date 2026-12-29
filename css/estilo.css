@@ -114,9 +114,10 @@ h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; font-weig
 .deitada .onde { font: 700 13px/1 "Instrument Sans", sans-serif; background: #fff; color: var(--tinta); padding: 6px 7px; margin-left: auto; }
 
 /* Top 10 */
-.top { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 44px; }
+.top { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 44px; }
 /* Cada um leva o seu pedaço da tábua, e juntos eles formam a prateleira. */
-.top li { margin-right: -1px; padding: 0 clamp(6px, .9vw, 13px); background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
+.top li { grid-column: span 2; margin-right: -1px; padding: 0 clamp(6px, .9vw, 13px); background: linear-gradient(var(--tabua) 44px, var(--sombra-tabua) 44px) bottom / 100% 52px no-repeat; }
+.top li:nth-child(-n+4) { grid-column: span 3; }
 .top a { display: block; }
 .top a:hover { text-decoration: none; }
 .cartaz { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px 4px 0 0; transition: transform .18s ease-out; }
@@ -259,7 +260,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .modos button { flex: 1; }
   .generos { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(var(--margem) * -1); padding-bottom: 4px; }
   .generos button { flex: none; }
-  .top { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; margin-top: 26px; }
+  .top { row-gap: 28px; margin-top: 26px; }
+  .top li:nth-child(n) { grid-column: span 6; }
   .faixa { height: 56vw; }
   .faixa + .miolo .placa { margin-top: -34px; padding: 18px 24px 0 0; }
   .colunas-serie { grid-template-columns: minmax(0, 1fr); }

@@ -197,7 +197,7 @@ function discos(s) {
   return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n < 9 ? n : Math.min(7, Math.ceil(n / 2))}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
 }
 
-/* Top 10: os pôsteres em pé, cinco em cada prateleira (dois no celular) */
+/* Top 10: os pôsteres em pé, os 4 primeiros em cima e os outros 6 embaixo */
 function paginaTop10(raiz) {
   const top = Estante.series.filter((s) => s.top10).sort((a, b) => a.top10 - b.top10);
   const item = (s) => {
