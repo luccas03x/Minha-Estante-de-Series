@@ -98,6 +98,10 @@ function cartaoCapa(s) {
   return `<li><a class="capa" href="#/serie/${s.id}" data-id="${s.id}"><span class="lado" style="background:${fundo};color:${texto}">${s.nota || ""}</span><span class="foto">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="sem-capa" style="background:${fundo};color:${texto}">${esc(s.nome)}</span>`}</span><span class="leg"><strong>${esc(s.nome)}</strong>${esc(resumo(s))}</span></a></li>`;
 }
 
+/* Ícones do rodapé da caixa */
+const icone = (d) => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONES = { antes: icone("M11.5 3.5L6 9l5.5 5.5"), depois: icone("M6.5 3.5L12 9l-5.5 5.5"), lapis: icone("M2.5 15.5l.8-3.6L12 3.2a1.9 1.9 0 0 1 2.8 2.8L6.1 14.7zM10.4 4.8l2.8 2.8") };
+
 /* Caixa aberta */
 function paginaSerie(raiz, id) {
   const s = Estante.achar(id);
@@ -137,9 +141,9 @@ function paginaSerie(raiz, id) {
   </div>
   ${discos(s)}
   <div class="rodape-caixa">
-    <span>${antes ? `<a href="#/serie/${antes.id}">Antes na prateleira: ${esc(antes.nome)}</a>` : ""}</span>
-    <a href="#/colocar/${s.id}">Editar esta caixa</a>
-    <span>${depois ? `<a href="#/serie/${depois.id}">Depois na prateleira: ${esc(depois.nome)}</a>` : ""}</span>
+    <span>${antes ? `<a href="#/serie/${antes.id}">${ICONES.antes}<span>Antes na prateleira: ${esc(antes.nome)}</span></a>` : ""}</span>
+    <a href="#/colocar/${s.id}">${ICONES.lapis}<span>Editar esta caixa</span></a>
+    <span>${depois ? `<a href="#/serie/${depois.id}"><span>Depois na prateleira: ${esc(depois.nome)}</span>${ICONES.depois}</a>` : ""}</span>
   </div>
   ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
   </div></article>`;
