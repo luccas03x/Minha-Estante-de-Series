@@ -24,14 +24,34 @@ function passa(s) {
 }
 
 /* Tempo que eu já passei vendo séries, somando todas */
+const dois = (n) => String(n).padStart(2, "0");
 function tempoTotal() {
   const tempo = Estante.series.reduce((a, s) => a + tempoVisto(s), 0);
   const dias = Math.floor(tempo / 1440), horas = Math.floor(tempo / 60) % 24, minutos = tempo % 60;
-  const dois = (n) => String(n).padStart(2, "0");
   if (!tempo) return "";
   return `<div class="tempo" role="img" aria-label="Já passei ${plural(dias, "dia", "dias")}, ${plural(horas, "hora", "horas")} e ${plural(minutos, "minuto", "minutos")} vendo séries, sem contar as que eu revi">
     <svg width="50" height="50" viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="29" cy="29" r="25"/><path d="M29 14v16l10 6"/></svg>
     <span><b class="numero">${dias}</b>${dias === 1 ? "dia" : "dias"}</span><span><b class="numero">${dois(horas)}:${dois(minutos)}</b>horas vendo séries</span></div>`;
+}
+
+/* Os números sobem de zero até o total, uma vez a cada vez que o site é aberto. */
+let tempoContado = false;
+function contarTempo(raiz) {
+  const [dias, horas] = raiz.querySelectorAll(".tempo b");
+  if (tempoContado || !dias || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  tempoContado = true;
+  const total = Estante.series.reduce((a, s) => a + tempoVisto(s), 0), duracao = 1800, inicio = performance.now();
+  /* Guarda o lugar do número final, para nada andar enquanto conta. */
+  const largura = [dias.offsetWidth, horas.offsetWidth];
+  [dias, horas].forEach((b, i) => { b.style.minWidth = largura[i] + "px"; });
+  const passo = (agora) => {
+    if (!dias.isConnected) return;
+    const p = Math.min(1, Math.max(0, agora - inicio) / duracao), t = Math.round(total * (1 - (1 - p) ** 4));
+    dias.textContent = Math.floor(t / 1440);
+    horas.textContent = dois(Math.floor(t / 60) % 24) + ":" + dois(t % 60);
+    if (p < 1) requestAnimationFrame(passo);
+  };
+  passo(inicio);
 }
 
 function paginaEstante(raiz) {
@@ -52,6 +72,7 @@ function paginaEstante(raiz) {
   <div class="generos" role="group" aria-label="Filtrar por gênero">${usados.map((g) => `<button type="button" data-genero="${esc(g)}" aria-pressed="${filtro.genero === g}"><i style="background:${GENEROS[g][0]}"></i>${esc(g)}</button>`).join("")}</div>
   <div id="lista" aria-live="polite"></div></div>`;
 
+  contarTempo(raiz);
   const lista = raiz.querySelector("#lista");
   const redesenhar = () => desenharLista(lista);
   raiz.querySelector("#busca").addEventListener("input", (e) => { filtro.busca = e.target.value.trim(); redesenhar(); });
@@ -218,12 +239,17 @@ function paginaTop10(raiz) {
       : `<span class="cartaz sem-cartaz" style="background:${f};color:${t}">${img ? `<img src="${esc(img)}" alt="">` : ""}<span class="nome">${esc(s.nome)}</span></span>`;
     return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}">${frente}<span class="pe numero">${s.top10}</span></a></li>`;
   };
+  /* Quantas séries de cada gênero, da mais comum para a menos */
+  const porGenero = {};
+  top.forEach((s) => { const g = (s.generos || [])[0]; if (g) porGenero[g] = (porGenero[g] || 0) + 1; });
+  const legenda = top.length ? `<ul class="legenda" aria-label="Gêneros do meu Top 10">${Object.entries(porGenero).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<li><i style="background:${GENEROS[g] ? GENEROS[g][0] : "var(--tinta)"}"></i>${esc(g)} <b>${n}</b></li>`).join("")}</ul>` : "";
   raiz.innerHTML = `<div class="pagina"><div class="abertura"><div><h1>Meu Top 10</h1>
-  <p>As dez séries que eu mais gostei de ver até hoje, em ordem. A faixa embaixo do pôster é a cor do gênero principal.</p></div></div>
+  <p>As dez séries que eu mais gostei de ver até hoje, em ordem. A faixa embaixo do pôster é a cor do gênero principal.</p></div>${legenda}</div>
   ${top.length ? `<ol class="top">${top.map(item).join("")}</ol>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 
 /* Notas */
+const media = (lista, campo) => (lista.length ? decimal(Math.round(lista.reduce((a, s) => a + s[campo], 0) / lista.length * 10) / 10) : "0");
 function paginaNotas(raiz) {
   const comNota = Estante.series.filter((s) => s.nota);
   const vistos = Estante.series.reduce((a, s) => a + episodiosVistos(s), 0);
@@ -235,7 +261,8 @@ function paginaNotas(raiz) {
   const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><div><h1>Minhas notas</h1>
-  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div></div>
+  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div>
+  <div class="tempo"><span><b class="numero">${media(comNota, "nota")}</b>minha nota média</span><span><b class="numero">${media(comNota.filter((s) => s.imdb), "imdb")}</b>média delas no IMDb</span></div></div>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
