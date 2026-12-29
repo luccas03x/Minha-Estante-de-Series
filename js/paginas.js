@@ -141,9 +141,9 @@ function paginaSerie(raiz, id) {
   </div>
   ${discos(s)}
   <div class="rodape-caixa">
-    <span>${antes ? `<a href="#/serie/${antes.id}">${ICONES.antes}<span>Antes na prateleira: ${esc(antes.nome)}</span></a>` : ""}</span>
+    ${antes ? `<a href="#/serie/${antes.id}">${ICONES.antes}<span>Antes na prateleira: ${esc(antes.nome)}</span></a>` : ""}
     <a href="#/colocar/${s.id}">${ICONES.lapis}<span>Editar esta caixa</span></a>
-    <span>${depois ? `<a href="#/serie/${depois.id}"><span>Depois na prateleira: ${esc(depois.nome)}</span>${ICONES.depois}</a>` : ""}</span>
+    ${depois ? `<a href="#/serie/${depois.id}"><span>Depois na prateleira: ${esc(depois.nome)}</span>${ICONES.depois}</a>` : ""}
   </div>
   ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
   </div></article>`;
