@@ -165,7 +165,10 @@ const decimal = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1 });
 const SEM_STREAMING = "Fora dos streamings";
 const ondeTem = (s) => (s.plataformas && s.plataformas.length ? juntar(s.plataformas) : SEM_STREAMING + " no Brasil");
 /* A linha que aparece embaixo do nome na prévia e nas capas. */
-const resumo = (s) => [anos(s), s.imdb ? "IMDb " + decimal(s.imdb) : ""].filter(Boolean).join(", ");
+const resumo = (s) => [
+  quantasTemporadas(s) ? plural(quantasTemporadas(s), "temporada", "temporadas") : "",
+  totalEpisodios(s) ? plural(totalEpisodios(s), "episódio", "episódios") : ""
+].filter(Boolean).join(", ");
 const plural = (n, um, varios) => n.toLocaleString("pt-BR") + " " + (n === 1 ? um : varios);
 const semAcento = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const apelido = (t) => semAcento(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

@@ -92,3 +92,30 @@ Minha-Estante-de-Series/
 ├── fontes/             # fontes e licenças
 └── img/                # imagens do README
 ```
+
+## 🌐 Versão web
+
+O site está no GitHub Pages: **[luccas03x.github.io/Minha-Estante-de-Series](https://luccas03x.github.io/Minha-Estante-de-Series/)**
+
+## ▶️ Como executar
+
+Não precisa instalar nada.
+
+1. Clone o repositório, ou baixe em **Code → Download ZIP**:
+   ```bash
+   git clone https://github.com/luccas03x/Minha-Estante-de-Series.git
+   ```
+2. Abra o arquivo `index.html` no navegador.
+
+Para montar a sua própria estante, apague as séries da lista em `dados/series.js` e coloque as suas pelo site.
+
+## 🤖 Uso de IA no desenvolvimento
+
+A Minha Estante de Séries foi feita com a ajuda do Claude. Ele me ajudou a:
+
+- transformar a minha página do Notion num site e criar o visual da estante;
+- programar as caixas, as prateleiras, os discos e o formulário;
+- salvar as mudanças na pasta do projeto e buscar as séries novas no TVmaze;
+- conferir em quais plataformas cada série está hoje.
+
+Da minha parte, a ideia, as notas, os textos e as capas vieram da página que eu já tinha no Notion. Escolhi a estante entre duas versões de layout, decidi o que deveria aparecer em cada tela, testei o site, pedi os ajustes e publiquei o projeto no GitHub Pages.
