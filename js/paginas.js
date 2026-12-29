@@ -141,7 +141,7 @@ function paginaSerie(raiz, id) {
     <a href="#/colocar/${s.id}">Editar esta caixa</a>
     <span>${depois ? `<a href="#/serie/${depois.id}">Depois na prateleira: ${esc(depois.nome)}</a>` : ""}</span>
   </div>
-  ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados e pôster do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
+  ${s.tvmaze ? `<p style="margin:18px 0 0;font-size:15px">Dados do <a href="https://www.tvmaze.com/shows/${Number(s.tvmaze)}" style="text-decoration:underline">TVmaze</a>.</p>` : ""}
   </article>`;
   ajustarLombadas(raiz);
   ajustarTitulo(raiz.querySelector("h1"));
@@ -191,15 +191,23 @@ function discos(s) {
   return `<section class="discos${n < 7 ? " poucos" : ""}${n < 5 ? " pouquissimos" : ""}" style="--n:${n}"><h2>${plural(n, "disco", "discos")}, ${plural(total, "episódio", "episódios")}, ${resto}</h2><div>${html}</div></section>`;
 }
 
-/* Top 10 */
+/* Top 10: as caixas de frente, com as duas primeiras maiores */
 function paginaTop10(raiz) {
   const top = Estante.series.filter((s) => s.top10).sort((a, b) => a.top10 - b.top10);
   const item = (s) => {
-    const img = s.poster || s.capa, [f, t] = coresDe(s);
-    return `<li><a href="#/serie/${s.id}" data-sem-previa aria-label="${s.top10}º lugar, ${esc(s.nome)}">${img ? `<img src="${esc(img)}" alt="">` : `<span class="sem-capa" style="aspect-ratio:2/3;height:auto;background:${f};color:${t}">${esc(s.nome)}</span>`}<span class="pe"><span class="numero">${s.top10}</span></span></a></li>`;
+    const img = imagemDe(s), [f, t] = coresDe(s);
+    return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}"><span class="frontal" style="background:${f};color:${t}"><span class="foto">${img ? `<img src="${esc(img)}" alt="">` : ""}</span><span class="nome">${esc(s.nome)}</span></span><span class="pe numero">${s.top10}</span></a></li>`;
   };
-  raiz.innerHTML = `<div class="pagina"><div class="abertura"><h1>Meu Top 10</h1></div>
-  ${top.length ? `<div class="top"><ol>${top.slice(0, 5).map(item).join("")}</ol>${top.length > 5 ? `<ol start="6">${top.slice(5).map(item).join("")}</ol>` : ""}</div>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
+  const linhas = [top.slice(0, 2), top.slice(2, 6), top.slice(6, 10)].filter((l) => l.length);
+  raiz.innerHTML = `<div class="pagina"><h1>Meu Top 10</h1>
+  ${top.length ? `<div class="top">${linhas.map((l, i) => `<ol start="${l[0].top10}" class="${i ? "quatro" : "dois"}">${l.map(item).join("")}</ol>`).join("")}</div>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
+  /* O nome ocupa a largura da caixa: estica ou aperta a letra até caber em uma linha. */
+  raiz.querySelectorAll(".frontal .nome").forEach((n) => {
+    let e = 125, t = parseFloat(getComputedStyle(n).fontSize);
+    n.style.fontStretch = e + "%";
+    while (n.scrollWidth > n.clientWidth && e > 60) { e -= 5; n.style.fontStretch = e + "%"; }
+    while (n.scrollWidth > n.clientWidth && t > 11) { t -= 1; n.style.fontSize = t + "px"; }
+  });
 }
 
 /* Notas */
@@ -210,12 +218,10 @@ function paginaNotas(raiz) {
   const menor = Math.min(...comNota.map((s) => s.nota));
   const colunas = [];
   for (let n = menor; n <= 10; n++) colunas.push([n, comNota.filter((s) => s.nota === n).sort(ORDENS.genero[1]).reverse()]);
-  const altas = comNota.filter((s) => s.nota >= 8).length;
-  const maior = colunas.reduce((a, b) => (b[1].length > a[1].length ? b : a));
   const grade = `grid-template-columns:repeat(${colunas.length},minmax(0,1fr))`;
   const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
   raiz.innerHTML = `<div class="pagina">
-  <div class="abertura"><h1>${altas / comNota.length >= 0.6 ? "Sou bonzinho<br>nas notas" : "Minhas notas"}</h1><p>Das ${comNota.length} séries que têm nota, ${altas} levaram 8 ou mais. A maior pilha é a do ${maior[0]}, com ${maior[1].length}.</p></div>
+  <h1>Minhas notas</h1>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>

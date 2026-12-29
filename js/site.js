@@ -15,13 +15,13 @@ const Site = {
     document.body.style.removeProperty("--fundo");
     document.body.style.removeProperty("--cor");
     this.redesenhar = null;
-    let nome = "estante", titulo = "Minha estante de séries";
-    if (pagina === "serie") { nome = "serie"; paginaSerie(this.raiz, id); titulo = (Estante.achar(id) || { nome: "Não encontrada" }).nome + " | Minha estante"; }
-    else if (pagina === "top10") { nome = "top10"; paginaTop10(this.raiz); titulo = "Meu Top 10 | Minha estante"; }
-    else if (pagina === "notas") { nome = "notas"; paginaNotas(this.raiz); titulo = "Notas | Minha estante"; }
-    else if (pagina === "colocar") { nome = "colocar"; paginaColocar(this.raiz, id); titulo = (id ? "Editar" : "Colocar na estante") + " | Minha estante"; }
+    let nome = "estante";
+    if (pagina === "serie") { nome = "serie"; paginaSerie(this.raiz, id); }
+    else if (pagina === "top10") { nome = "top10"; paginaTop10(this.raiz); }
+    else if (pagina === "notas") { nome = "notas"; paginaNotas(this.raiz); }
+    else if (pagina === "colocar") { nome = "colocar"; paginaColocar(this.raiz, id); }
+    else if (pagina === "publicar") { nome = "publicar"; paginaPublicar(this.raiz); }
     else this.redesenhar = paginaEstante(this.raiz);
-    document.title = titulo;
     document.querySelectorAll("[data-rota]").forEach((a) => { if (a.dataset.rota === nome) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--fundo").trim() || "#DDEAF4";
     scrollTo(0, nome === "estante" ? this.posicao : 0);
@@ -46,22 +46,31 @@ const Site = {
   avisar(texto) {
     const a = document.getElementById("aviso");
     if (!Estante.alterada && !texto) { a.hidden = true; return; }
-    const salvo = !!Estante.salvo;
+    const salvo = !!Estante.salvo, ligado = !!GitHub.chave();
     a.hidden = false;
-    a.innerHTML = `<div><p>${texto || (salvo
-      ? "Já salvo no projeto. Agora é só enviar pelo GitHub Desktop."
-      : "Você mudou a estante, mas só neste navegador. Salve no projeto e depois envie pelo GitHub Desktop.")}</p>${salvo ? "" : '<button type="button" class="botao" id="salvar">Salvar no projeto</button>'}<button type="button" class="texto" id="desfazer">Descartar mudanças</button></div>`;
-    if (salvo) a.querySelector("#desfazer").remove();
-    const s = a.querySelector("#salvar"), d = a.querySelector("#desfazer");
-    if (s) s.addEventListener("click", async () => {
+    if (!texto) texto = salvo ? "Mudanças enviadas. O site leva um ou dois minutos para mostrar para todo mundo."
+      : ligado ? "Você mudou a estante, mas só neste navegador."
+      : "Você mudou a estante, mas só neste navegador. Dá para publicar direto daqui ou salvar na pasta do projeto.";
+    const botoes = salvo ? "" : (ligado
+      ? '<button type="button" class="botao" id="publicar">Publicar</button>'
+      : '<a class="botao" href="#/publicar">Publicar pelo site</a><button type="button" class="texto" id="salvar">Salvar na pasta</button>')
+      + '<button type="button" class="texto" id="desfazer">Descartar</button>';
+    a.innerHTML = `<div><p>${esc(texto)}</p>${botoes}</div>`;
+    const quando = (id, f) => { const b = a.querySelector("#" + id); if (b) b.addEventListener("click", () => f(b)); };
+    quando("publicar", async (b) => {
+      b.disabled = true; b.textContent = "Publicando...";
+      try { await GitHub.publicar(); this.avisar(); }
+      catch (e) { this.avisar(e.message); }
+    });
+    quando("salvar", async () => {
       const r = await salvarNoProjeto();
       if (r.cancelado) return;
       if (r.erro) this.avisar(r.erro);
       else if (r.gravou) this.avisar("Salvo na pasta do projeto. Agora é só abrir o GitHub Desktop e enviar.");
       else this.avisar("Baixei o arquivo series.js. Coloque ele na pasta dados do projeto, no lugar do antigo" + (r.imagens.length ? ", e " + juntar(r.imagens) + " na pasta capas" : "") + ". Depois envie pelo GitHub Desktop.");
     });
-    if (d) d.addEventListener("click", () => {
-      if (!d.dataset.certeza) { d.dataset.certeza = 1; d.textContent = "Perder tudo o que mudou? Clique de novo"; return; }
+    quando("desfazer", (b) => {
+      if (!b.dataset.certeza) { b.dataset.certeza = 1; b.textContent = "Perder o que mudou? Clique de novo"; return; }
       Estante.esquecer(); Estante.carregar(); this.avisar(); this.abrir();
     });
   }

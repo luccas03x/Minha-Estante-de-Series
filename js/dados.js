@@ -25,36 +25,38 @@ const STATUS = {
   quero: "Quero ver"
 };
 
+/* Só o que mudou fica no navegador: { id: série } ou { id: null } quando ela saiu da estante.
+   Assim, uma mudança feita aqui nunca apaga outra feita em outro aparelho. */
 const Estante = {
   series: [],
-  alterada: false,
+  mudancas: {},
+  salvo: null,
+  get alterada() { return Object.keys(this.mudancas).length > 0; },
 
   carregar() {
     const arquivo = window.ESTANTE || { atualizado: "", series: [] };
     let rascunho = null;
     try { rascunho = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
-    /* O rascunho já foi salvo e o site está com esse arquivo: não precisa mais dele. */
-    if (rascunho && rascunho.salvo && rascunho.salvo <= arquivo.atualizado) {
+    /* O site já está com o arquivo que saiu deste navegador: o rascunho não serve mais. */
+    if (rascunho && (!rascunho.mudancas || (rascunho.salvo && rascunho.salvo <= arquivo.atualizado))) {
       this.esquecer();
       rascunho = null;
     }
-    this.series = rascunho ? rascunho.series : structuredClone(arquivo.series);
-    /* Rascunhos antigos guardavam uma plataforma só: usa a lista do arquivo. */
-    this.series.forEach((s) => {
-      if (s.plataformas) return;
-      const doArquivo = arquivo.series.find((a) => a.id === s.id);
-      s.plataformas = doArquivo ? doArquivo.plataformas : s.plataforma ? [s.plataforma] : [];
-      if (doArquivo) s.imdb = doArquivo.imdb;
-      delete s.plataforma;
-    });
-    this.alterada = !!rascunho;
+    this.mudancas = rascunho ? rascunho.mudancas : {};
     this.salvo = rascunho ? rascunho.salvo : null;
+    this.series = this.aplicar(arquivo.series);
+  },
+
+  /* Coloca as mudanças deste navegador em cima de uma lista de séries. */
+  aplicar(lista) {
+    const nova = structuredClone(lista).filter((s) => this.mudancas[s.id] !== null).map((s) => this.mudancas[s.id] ? structuredClone(this.mudancas[s.id]) : s);
+    Object.entries(this.mudancas).forEach(([id, s]) => { if (s && !nova.some((x) => x.id === id)) nova.push(structuredClone(s)); });
+    return nova;
   },
 
   guardar() {
-    this.alterada = true;
     try {
-      localStorage.setItem(CHAVE, JSON.stringify({ salvo: this.salvo, series: this.series }));
+      localStorage.setItem(CHAVE, JSON.stringify({ salvo: this.salvo, mudancas: this.mudancas }));
       return true;
     } catch (e) { return false; }
   },
@@ -63,23 +65,26 @@ const Estante = {
 
   achar(id) { return this.series.find((s) => s.id === id); },
 
-  colocar(serie, idAntigo) {
-    const i = this.series.findIndex((s) => s.id === idAntigo);
+  /* outras: séries que mudaram junto, como as que desceram no Top 10 */
+  colocar(serie, outras = []) {
+    const i = this.series.findIndex((s) => s.id === serie.id);
     if (i >= 0) this.series[i] = serie; else this.series.push(serie);
+    [serie, ...outras].forEach((s) => { this.mudancas[s.id] = s; });
     this.salvo = null;
     return this.guardar();
   },
 
   tirar(id) {
     this.series = this.series.filter((s) => s.id !== id);
+    this.mudancas[id] = null;
     this.salvo = null;
     this.guardar();
   },
 
   /* Monta o conteúdo de dados/series.js e separa as imagens novas. */
-  gerar() {
+  gerar(lista = this.series) {
     const imagens = [];
-    const series = this.series.map((s) => {
+    const series = lista.map((s) => {
       const copia = { ...s };
       if (copia.capa && copia.capa.startsWith("data:")) {
         const nome = s.id + "-" + tamanhoCurto(copia.capa) + ".jpg";

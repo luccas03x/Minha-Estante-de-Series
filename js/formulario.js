@@ -183,13 +183,18 @@ function paginaColocar(raiz, id) {
       while (Estante.achar(s.id)) s.id = base + "-" + k++;
     }
     /* Quem estava nessa posição do Top 10 desce uma. */
+    const mexidas = [];
     if (s.top10 && (!antiga || antiga.top10 !== s.top10)) {
       const outras = Estante.series.filter((x) => x.top10 && x.id !== s.id).sort((a, b) => a.top10 - b.top10);
       outras.splice(s.top10 - 1, 0, s);
-      outras.forEach((x, i) => { if (x === s) s.top10 = i + 1; else if (i < 10) x.top10 = i + 1; else delete x.top10; });
+      outras.forEach((x, i) => {
+        if (x === s) { s.top10 = i + 1; return; }
+        if (x.top10 !== i + 1) mexidas.push(x);
+        if (i < 10) x.top10 = i + 1; else delete x.top10;
+      });
     }
     Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "comentarios" && !Object.keys(s[k]).length)) delete s[k]; });
-    if (!Estante.colocar(s, antiga ? antiga.id : null)) { erro("O navegador não deixou guardar. Salve no projeto agora pelo aviso no topo, antes de fechar a página."); Site.avisar(); return; }
+    if (!Estante.colocar(s, mexidas)) { erro("O navegador não deixou guardar. Publique agora pelo aviso no topo, antes de fechar a página."); Site.avisar(); return; }
     Site.avisar();
     location.hash = "#/serie/" + s.id;
   });
