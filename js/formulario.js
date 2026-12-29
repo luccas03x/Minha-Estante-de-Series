@@ -1,7 +1,7 @@
 /* Colocar ou editar uma série, com a caixa mudando ao vivo. */
 const PLATAFORMAS = ["Netflix", "Prime Video", "HBO Max", "Disney+", "Crunchyroll"];
 const CANAIS = { "Netflix": "Netflix", "Prime Video": "Prime Video", "Amazon Prime Video": "Prime Video", "HBO": "HBO Max", "HBO Max": "HBO Max", "Max": "HBO Max", "Disney+": "Disney+", "Hulu": "Disney+", "FX": "Disney+", "Crunchyroll": "Crunchyroll" };
-const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Suspense", "Thriller": "Suspense", "Mystery": "Mistério", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
+const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Terror", "Romance": "Romance", "Thriller": "Suspense", "Mystery": "Mistério", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
 
 function paginaColocar(raiz, id) {
   const antiga = id ? Estante.achar(id) : null;
