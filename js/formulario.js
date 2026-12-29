@@ -7,11 +7,10 @@ function paginaColocar(raiz, id) {
   const antiga = id ? Estante.achar(id) : null;
   if (id && !antiga) { location.hash = "#/colocar"; return; }
   const s = antiga ? structuredClone(antiga) : { id: "", nome: "", inicio: null, fim: null, generos: [], plataformas: [], status: "assistida", nota: null, temporadas: [], vistos: 0 };
-  /* Linhas de temporada: { q: episódios ou "", c: comentário } */
+  /* Linhas de temporada: { q: episódios ou "" } */
   let linhas = [];
   const lerLinhas = () => {
-    const com = s.comentarios || {};
-    linhas = temLista(s) ? s.temporadas.map((q, i) => ({ q, c: com[i + 1] || "" })) : Array.from({ length: s.temporadas || 0 }, (_, i) => ({ q: "", c: com[i + 1] || "" }));
+    linhas = temLista(s) ? s.temporadas.map((q) => ({ q })) : Array.from({ length: s.temporadas || 0 }, () => ({ q: "" }));
   };
   lerLinhas();
   const plataformas = [...new Set([...PLATAFORMAS, ...Estante.series.flatMap((x) => x.plataformas || [])])];
@@ -65,7 +64,7 @@ function paginaColocar(raiz, id) {
     $("outros").querySelectorAll("input").forEach((c) => { c.checked = s.generos.includes(c.value); c.disabled = c.value === s.generos[0]; c.parentElement.hidden = c.disabled; });
   }
   function mostrarTemps() {
-    $("temps").innerHTML = linhas.map((l, i) => `<div><strong>T${i + 1}</strong><input type="number" min="1" inputmode="numeric" data-i="${i}" data-c="q" value="${l.q}" placeholder="Episódios" aria-label="Episódios da temporada ${i + 1}"><input data-i="${i}" data-c="c" value="${esc(l.c)}" placeholder="Comentário, se quiser" aria-label="Comentário da temporada ${i + 1}"></div>`).join("");
+    $("temps").innerHTML = linhas.map((l, i) => `<div><strong>T${i + 1}</strong><input type="number" min="1" inputmode="numeric" data-i="${i}" data-c="q" value="${l.q}" placeholder="Episódios" aria-label="Episódios da temporada ${i + 1}"></div>`).join("");
     $("menos").hidden = !linhas.length;
     $("campo-total").hidden = linhas.length > 0 && linhas.every((l) => l.q > 0);
   }
@@ -84,8 +83,7 @@ function paginaColocar(raiz, id) {
     s.generos = [$("principal").value, ...[...$("outros").querySelectorAll("input:checked")].map((c) => c.value).filter((g) => g !== $("principal").value).sort((a, b) => lugar(a) - lugar(b))].filter(Boolean);
     if (linhas.length && linhas.every((l) => l.q > 0)) { s.temporadas = linhas.map((l) => l.q); delete s.episodios; }
     else { s.temporadas = linhas.length; s.episodios = inteiro("total") || linhas.reduce((a, l) => a + (l.q || 0), 0); }
-    s.comentarios = {};
-    linhas.forEach((l, i) => { if (l.c.trim()) s.comentarios[i + 1] = l.c.trim(); });
+    delete s.comentarios;
     const parouAntes = JSON.stringify(s.parou || null);
     s.parou = s.status !== "assistida" && inteiro("pt") ? [inteiro("pt"), inteiro("pe")].filter(Boolean) : null;
     /* Só aceita episódios que existem na lista de temporadas. */
@@ -121,13 +119,12 @@ function paginaColocar(raiz, id) {
   $("form").addEventListener("input", (e) => {
     const d = e.target.dataset;
     if (d.c === "q") { linhas[d.i].q = parseInt(e.target.value, 10) || ""; $("campo-total").hidden = linhas.every((l) => l.q > 0); }
-    if (d.c === "c") linhas[d.i].c = e.target.value;
     if (e.target.id === "capa") return;
     previa();
     if (e.target.id === "principal") mostrarGeneros();
   });
   $("degraus").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; s.nota = s.nota === +b.dataset.n ? null : +b.dataset.n; previa(); });
-  $("mais").addEventListener("click", () => { linhas.push({ q: "", c: "" }); mostrarTemps(); previa(); $("temps").lastElementChild.querySelector("input").focus(); });
+  $("mais").addEventListener("click", () => { linhas.push({ q: "" }); mostrarTemps(); previa(); $("temps").lastElementChild.querySelector("input").focus(); });
   $("menos").addEventListener("click", () => { linhas.pop(); mostrarTemps(); previa(); });
   $("capa").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -166,8 +163,7 @@ function paginaColocar(raiz, id) {
         const g = [...new Set([...(x.type === "Animation" ? ["Animação"] : []), ...(x.genres || []).map((n) => TRADUZIR[n]).filter(Boolean)])];
         s.generos = g; mostrarGeneros();
       }
-      const com = linhas.map((l) => l.c);
-      linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k, i) => ({ q: porTemp[k], c: com[i] || "" }));
+      linhas = Object.keys(porTemp).map(Number).sort((a, b) => a - b).map((k) => ({ q: porTemp[k] }));
       s.tvmaze = x.id;
       if (!s.capa) s.capa = await capaDeitada(x);
       if (x.image && !s.poster) s.poster = x.image.original || x.image.medium;
@@ -205,7 +201,7 @@ function paginaColocar(raiz, id) {
         if (i < 10) x.top10 = i + 1; else delete x.top10;
       });
     }
-    Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "comentarios" && !Object.keys(s[k]).length) || (k === "pulados" && !s[k].length)) delete s[k]; });
+    Object.keys(s).forEach((k) => { if (s[k] === "" || (s[k] === null && k !== "fim" && k !== "nota") || (k === "pulados" && !s[k].length)) delete s[k]; });
     if (!Estante.colocar(s, mexidas)) { erro("O navegador não deixou guardar. Publique agora pelo aviso no topo, antes de fechar a página."); Site.avisar(); return; }
     Site.avisar();
     location.hash = "#/serie/" + s.id;
