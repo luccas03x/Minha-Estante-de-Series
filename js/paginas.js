@@ -250,7 +250,7 @@ function paginaTop10(raiz) {
   /* Só vale enquanto as duas primeiras séries que eu vi continuarem no topo. */
   const asPrimeiras = top.slice(0, 2).map((s) => s.id).sort().join() === "prison-break,the-walking-dead";
   raiz.innerHTML = `<div class="pagina"><div class="abertura"><div><h1>Meu Top 10</h1>
-  <p>As dez séries que eu mais gostei de ver até hoje, em ordem.${asPrimeiras ? " As duas do topo são também as duas primeiras que eu assisti, em 2016." : ""}</p></div>${legenda}</div>
+  <p>As dez séries que eu mais gostei de ver até hoje, em ordem.${asPrimeiras ? " As duas séries do topo do ranking coincidentemente são as duas primeiras séries que eu assisti, em 2016." : ""}</p></div>${legenda}</div>
   ${top.length ? `<ol class="top">${top.map(item).join("")}</ol>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 
@@ -267,7 +267,7 @@ function paginaNotas(raiz) {
   const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><div><h1>Minhas notas</h1>
-  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. As que eu larguei no meio também entram.</p></div>
+  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. As que eu larguei no meio e as que estão em pausa também entram.</p></div>
   <div class="tempo"><span><b class="numero">${media(comNota, "nota")}</b>minha nota média</span><span><b class="numero">${media(comNota.filter((s) => s.imdb), "imdb")}</b>média no IMDb</span></div></div>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
