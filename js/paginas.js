@@ -23,15 +23,26 @@ function passa(s) {
   return true;
 }
 
+/* Tempo que eu já passei vendo séries, somando todas */
+function tempoTotal() {
+  const tempo = Estante.series.reduce((a, s) => a + tempoVisto(s), 0);
+  const dias = Math.floor(tempo / 1440), horas = Math.floor(tempo / 60) % 24, minutos = tempo % 60;
+  const dois = (n) => String(n).padStart(2, "0");
+  if (!tempo) return "";
+  return `<div class="tempo" role="img" aria-label="Já passei ${plural(dias, "dia", "dias")}, ${plural(horas, "hora", "horas")} e ${plural(minutos, "minuto", "minutos")} vendo séries, sem contar as que eu revi">
+    <svg width="50" height="50" viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="29" cy="29" r="25"/><path d="M29 14v16l10 6"/></svg>
+    <span><b class="numero">${dias}</b>${dias === 1 ? "dia" : "dias"}</span><span><b class="numero">${dois(horas)}:${dois(minutos)}</b>horas vendo séries</span></div>`;
+}
+
 function paginaEstante(raiz) {
   const usados = ORDEM_GENEROS.filter((g) => Estante.series.some((s) => (s.generos || []).includes(g)));
   const plataformas = [...new Set(Estante.series.flatMap((s) => s.plataformas || []))].sort();
   if (Estante.series.some((s) => !(s.plataformas || []).length)) plataformas.push(SEM_STREAMING);
   raiz.innerHTML = `<div class="pagina">
   <div class="abertura"><h1>Minha Estante<br>de Séries</h1>
-  <p>${celular()
+  <div class="lado">${tempoTotal()}<p>${celular()
     ? "Cada caixa é uma série. A cor é o gênero principal, a grossura é a quantidade de episódios e o comprimento é a minha nota."
-    : "Cada caixa é uma série. A cor é o gênero principal, a largura é a quantidade de episódios e a altura é a minha nota."}</p></div>
+    : "Cada caixa é uma série. A cor é o gênero principal, a largura é a quantidade de episódios e a altura é a minha nota."}</p></div></div>
   <div class="controles">
     <label class="busca"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l4.5 4.5"/></svg><input id="busca" type="search" aria-label="Procurar por série ou personagem" placeholder="Série ou personagem" value="${esc(filtro.busca)}"></label>
     <select class="escolha" id="plataforma" aria-label="Plataforma"><option value="">Todas as plataformas</option>${plataformas.map((p) => `<option${p === filtro.plataforma ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
@@ -207,7 +218,8 @@ function paginaTop10(raiz) {
       : `<span class="cartaz sem-cartaz" style="background:${f};color:${t}">${img ? `<img src="${esc(img)}" alt="">` : ""}<span class="nome">${esc(s.nome)}</span></span>`;
     return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}">${frente}<span class="pe numero">${s.top10}</span></a></li>`;
   };
-  raiz.innerHTML = `<div class="pagina"><h1>Meu Top 10</h1>
+  raiz.innerHTML = `<div class="pagina"><div class="abertura"><h1>Meu Top 10</h1>
+  <p>As dez séries que eu mais gostei de ver até hoje, em ordem. A faixa embaixo do pôster é a cor do gênero principal.</p></div>
   ${top.length ? `<ol class="top">${top.map(item).join("")}</ol>` : '<p class="vazio">Nenhuma série no Top 10 ainda. Dá para escolher a posição ao editar uma caixa.</p>'}</div>`;
 }
 
@@ -216,21 +228,14 @@ function paginaNotas(raiz) {
   const comNota = Estante.series.filter((s) => s.nota);
   const vistos = Estante.series.reduce((a, s) => a + episodiosVistos(s), 0);
   if (!comNota.length) { raiz.innerHTML = '<div class="pagina"><h1>Minhas notas</h1><p class="vazio">Nenhuma série com nota ainda.</p></div>'; return; }
-  const tempo = Estante.series.reduce((a, s) => a + tempoVisto(s), 0);
-  const dias = Math.floor(tempo / 1440), horas = Math.floor(tempo / 60) % 24, minutos = tempo % 60;
-  const dois = (n) => String(n).padStart(2, "0");
   const menor = Math.min(...comNota.map((s) => s.nota));
   const colunas = [];
   for (let n = menor; n <= 10; n++) colunas.push([n, comNota.filter((s) => s.nota === n).sort(ORDENS.genero[1]).reverse()]);
   const grade = `grid-template-columns:repeat(${colunas.length},minmax(0,1fr))`;
   const largadas = Estante.series.filter((s) => s.status === "larguei" && totalEpisodios(s)).map((s) => ({ s, p: (s.vistos || 0) / totalEpisodios(s) })).sort((a, b) => b.p - a.p);
   raiz.innerHTML = `<div class="pagina">
-  <div class="abertura"><div><h1>Minhas notas</h1>
-    <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div>
-  <div class="tempo" role="img" aria-label="Passei ${plural(dias, "dia", "dias")}, ${plural(horas, "hora", "horas")} e ${plural(minutos, "minuto", "minutos")} vendo séries">
-    <svg width="58" height="58" viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="29" cy="29" r="25"/><path d="M29 14v16l10 6"/></svg>
-    <span><b class="numero">${dias}</b>${dias === 1 ? "dia" : "dias"}</span><span><b class="numero">${dois(horas)}:${dois(minutos)}</b>horas e minutos</span>
-    <small>É o tempo que eu passei vendo séries, sem contar as que eu revi</small></div></div>
+  <div class="abertura"><h1>Minhas notas</h1>
+  <p>Cada caixa é uma série que eu vi, empilhada na nota que eu dei. A cor é o gênero principal.</p></div>
   <div class="pilhas" tabindex="0" role="region" aria-label="Séries empilhadas por nota"><div>
     <div class="colunas" style="${grade}">${colunas.map(([n, l]) => `<div class="coluna">${l.map((s) => { const [f, t] = coresDe(s); const n = s.nome.length > 24 ? s.nome.split(":")[0] : s.nome; return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}" style="background:${f};color:${t};font-stretch:${Math.round(limitar(50, 100 * 146 / (9.6 * n.length), 120))}%">${esc(n)}</a>`; }).join("")}</div>`).join("")}</div>
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
