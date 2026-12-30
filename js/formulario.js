@@ -8,7 +8,7 @@ function duracaoDe(x) {
   const comIntervalo = canal && canal.country && canal.country.code === "US" && !SEM_COMERCIAL.includes(canal.name);
   return comIntervalo ? { 30: 22, 60: 44 }[m] || m : m;
 }
-const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Terror", "Romance": "Romance", "Thriller": "Suspense", "Mystery": "Mistério", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia Medieval", "Anime": "Animação" };
+const TRADUZIR = { "Action": "Ação", "Crime": "Crime", "Comedy": "Comédia", "Drama": "Drama", "Horror": "Terror", "Romance": "Romance", "Thriller": "Suspense", "Mystery": "Mistério", "Science-Fiction": "Ficção Científica", "History": "História", "Fantasy": "Fantasia", "Anime": "Animação" };
 
 function paginaColocar(raiz, id) {
   const antiga = id ? Estante.achar(id) : null;

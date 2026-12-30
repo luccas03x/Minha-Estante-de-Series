@@ -16,7 +16,7 @@ const GENEROS = {
   "Teen": ["#F28A3B", "#14213D"],
   "Drama": ["#55565E", "#FFFFFF"],
   "Ficção Científica": ["#6C49B8", "#FFFFFF"],
-  "Fantasia Medieval": ["#9FB0BF", "#14213D"],
+  "Fantasia": ["#9FB0BF", "#14213D"],
   "Ação": ["#CF3A29", "#FFFFFF"]
 };
 
