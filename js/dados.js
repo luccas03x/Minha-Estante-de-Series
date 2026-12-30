@@ -8,15 +8,15 @@ const GENEROS = {
   "Herói": ["#2363B0", "#FFFFFF"],
   "Romance": ["#C2267E", "#FFFFFF"],
   "Suspense": ["#0F4A5A", "#FFFFFF"],
-  "Terror": ["#0E0E10", "#FFFFFF"],
   "Mistério": ["#7A1F45", "#FFFFFF"],
+  "Terror": ["#0E0E10", "#FFFFFF"],
   "Animação": ["#12776C", "#FFFFFF"],
   "Zumbi": ["#5E6B22", "#FFFFFF"],
   "História": ["#8A5230", "#FFFFFF"],
   "Teen": ["#F28A3B", "#14213D"],
   "Drama": ["#55565E", "#FFFFFF"],
-  "Ficção Científica": ["#6C49B8", "#FFFFFF"],
-  "Fantasia": ["#9FB0BF", "#14213D"],
+  "Ficção Científica": ["#4FC3DB", "#14213D"],
+  "Fantasia": ["#6C49B8", "#FFFFFF"],
   "Ação": ["#CF3A29", "#FFFFFF"]
 };
 const RENOMEADOS = { "Fantasia Medieval": "Fantasia" };
