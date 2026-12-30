@@ -19,6 +19,7 @@ const GENEROS = {
   "Fantasia": ["#9FB0BF", "#14213D"],
   "Ação": ["#CF3A29", "#FFFFFF"]
 };
+const RENOMEADOS = { "Fantasia Medieval": "Fantasia" };
 
 const STATUS = {
   assistida: "Assistidas",
@@ -57,6 +58,8 @@ const Estante = {
       return m ? structuredClone(m) : s;
     });
     Object.entries(this.mudancas).forEach(([id, s]) => { if (s && !nova.some((x) => x.id === id)) nova.push(structuredClone(s)); });
+    /* Gênero que mudou de nome: conserta o que foi salvo com o nome antigo. */
+    nova.forEach((s) => { if (s.generos) s.generos = [...new Set(s.generos.map((g) => RENOMEADOS[g] || g))]; });
     return nova;
   },
 
