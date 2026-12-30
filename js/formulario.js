@@ -68,9 +68,9 @@ function paginaColocar(raiz, id) {
       <p class="dica" id="temps-dica" style="margin-top:8px">"Eu vi" se preenche sozinho. Mude só a temporada que você não viu inteira.</p>
       <div class="acoes" style="margin-top:10px"><button type="button" class="botao vazado" id="mais">Mais uma temporada</button><button type="button" class="texto" id="menos">Tirar a última</button></div>
       <label class="campo" style="margin-top:14px">Episódios que você pulou<input id="pulados" placeholder="Ex: T2 E4, T3 E6" value="${(s.pulados || []).map(([t, e]) => "T" + t + " E" + e).join(", ")}"><small>Só os que ficaram para trás. Deixe vazio se viu tudo.</small></label>
-      <label class="campo" style="margin-top:14px;max-width:260px">Minutos por episódio<input id="minutos" type="number" min="1" inputmode="numeric" placeholder="Ex: 45" value="${s.minutos || ""}"><small>Entra na conta do tempo total, em Notas.</small></label>
+      <label class="campo" style="margin-top:14px;max-width:260px">Minutos por episódio<input id="minutos" type="number" min="1" inputmode="numeric" placeholder="Ex: 45" value="${s.minutos || ""}"><small>Entra na conta do tempo total, na Estante.</small></label>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
-    <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, para ficar igual às outras. Ela é reduzida antes de salvar.</small></label>
+    <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, de preferência com 1920 x 1080. Se for maior, ela é reduzida antes de salvar.</small></label>
     <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte" aria-hidden="true"><span class="corte-foto"><span class="corte-menu"><span>Estante</span><span>Top 10</span><span>Notas</span><b>Colocar na estante</b></span></span><span class="corte-nome"><span id="corte-nome"></span></span></span><small>É assim que o topo da página da série vai ficar.</small></label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
@@ -295,7 +295,7 @@ async function capaDeitada(serie) {
 
 async function reduzir(arquivo) {
   const img = await createImageBitmap(arquivo);
-  const escala = Math.min(1, 1600 / img.width);
+  const escala = Math.min(1, 1920 / img.width);
   const tela = document.createElement("canvas");
   tela.width = Math.round(img.width * escala);
   tela.height = Math.round(img.height * escala);

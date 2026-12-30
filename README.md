@@ -54,4 +54,4 @@ A página funcionava, mas era só mais uma tabela. Até os contadores de séries
 
 - São **notas e opiniões pessoais**. Alguns textos têm **spoilers**.
 - As séries ficam todas no arquivo `dados/series.js`. Quem visita o site pode mexer na estante, mas a mudança só aparece no navegador da própria pessoa.
-- As **plataformas** e as **notas do IMDb** foram consultadas no [JustWatch](https://www.justwatch.com/br) do Brasil em **29/12/2026** e podem mudar com o tempo.
+- As **plataformas** e as **notas do IMDb** foram consultadas no [JustWatch](https://www.justwatch.com/br) do Brasil e no IMDb em **dezembro de 2026** e podem mudar com o tempo.
