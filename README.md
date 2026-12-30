@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://luccas03x.github.io/Minha-Estante-de-Series/"><b>🌐 Acessar a estante</b></a>
+  <a href="https://luccas03x.github.io/Minha-Estante-de-Series/"><b>🌐 Acessar a Estante de Séries</b></a>
 </p>
 
 ---
@@ -21,11 +21,11 @@ Cada série é uma **caixa**, como as antigas caixas de DVD, e o formato dela j�
 
 | Na caixa | O que significa |
 |---|---|
-| 🎨 **Cor** | O gênero principal |
-| ↔️ **Largura** | A quantidade de episódios |
-| ↕️ **Altura** | A minha nota |
-| 🔖 **Marcador** | A temporada e o episódio em que eu parei |
-| ⬜ **Caixa branca** | Ainda está na embalagem: é uma série que eu quero ver |
+| **Cor** | O gênero principal |
+| **Largura** | A quantidade de episódios |
+| **Altura** | A minha nota |
+| **Marcador** | A temporada e o episódio em que eu parei |
+| **Caixa branca** | Ainda está na embalagem: é uma série que eu quero ver |
 
 ## 📖 A história
 
@@ -35,16 +35,16 @@ A página funcionava, mas era só mais uma tabela. Até os contadores de séries
 
 ## ✨ O que tem no site
 
-- 🗄️ **Estante** com as séries separadas em assistidas, assistindo, larguei, em pausa e quero ver, e o tempo total que eu passei assistindo
-- 🖼️ **Capas**: um botão troca as caixas por uma galeria, parecida com a que eu tinha no Notion
-- 🔎 **Busca** por série ou personagem, com filtros por gênero e plataforma
-- 💿 **Caixa aberta**: a página de cada série, com um disco por temporada, dividido em episódios. Os que eu não vi ficam apagados
-- 🏆 **Top 10** com os pôsteres das minhas favoritas em pé na prateleira
-- ⭐ **Notas**: as séries empilhadas pela nota que eu dei, e quanto eu vi de cada uma antes de largar
-- 📅 **Linha do tempo**: em que anos eu assisti cada série, desde 2016
-- 🎲 **O que assistir agora?**: um sorteio que tira da prateleira uma das séries que eu quero ver
-- ➕ **Colocar na estante**: um formulário que busca os dados da série e mostra a caixa mudando enquanto é preenchido
-- 📱 **No celular**, as caixas ficam deitadas, uma em cima da outra
+- **Estante** com as séries separadas em assistidas, assistindo, larguei, em pausa e quero ver, e o tempo total que eu passei assistindo
+- **Capas**: um botão troca as caixas por uma galeria, parecida com a que eu tinha no Notion
+- **Busca** por série ou personagem, com filtros por gênero e plataforma
+- **Caixa aberta**: a página de cada série, com um disco por temporada, dividido em episódios. Os que eu não vi ficam apagados
+- **Top 10** com os pôsteres das minhas favoritas em pé na prateleira
+- **Notas**: as séries empilhadas pela nota que eu dei, e quanto eu vi de cada uma antes de largar
+- **Linha do tempo**: em que anos eu assisti cada série, desde 2016
+- **O que assistir agora?**: um sorteio que tira da prateleira uma das séries que eu quero ver
+- **Colocar na estante**: um formulário que busca os dados da série e mostra a caixa mudando enquanto é preenchido
+- **No celular**, as caixas ficam deitadas, uma em cima da outra
 
 ## 🛠️ Tecnologias
 
