@@ -55,6 +55,7 @@ function paginaColocar(raiz, id) {
       <label class="campo">Quando você viu<input id="assistido" placeholder="Ex: 2024 a 2026" value="${esc(s.assistido || "")}"></label>
       <label class="campo">Quantas vezes reviu<input id="revi" type="number" min="0" inputmode="numeric" value="${s.revi || ""}"></label>
     </div>
+    <label class="marcar"><input id="fora" type="checkbox"${s.foraDaLinha ? " checked" : ""}> Não mostrar na linha do tempo</label>
     <fieldset><legend>Onde tem hoje</legend><div class="opcoes" id="onde">${plataformas.map((p) => `<label><input type="checkbox" value="${esc(p)}"${(s.plataformas || []).includes(p) ? " checked" : ""}><span>${esc(p)}</span></label>`).join("")}</div></fieldset>
     <div class="dupla"><label class="campo">Gênero principal (cor da caixa)<select id="principal"><option value="">Escolha</option>${ORDEM_GENEROS.map((g) => `<option>${g}</option>`).join("")}</select></label></div>
     <fieldset><legend>Outros gêneros</legend><div class="opcoes" id="outros">${ORDEM_GENEROS.map((g) => `<label><input type="checkbox" value="${g}"><span>${g}</span></label>`).join("")}</div></fieldset>
@@ -127,6 +128,7 @@ function paginaColocar(raiz, id) {
     s.plataformas = [...$("onde").querySelectorAll("input:checked")].map((c) => c.value);
     s.revi = inteiro("revi"); s.inicio = inteiro("inicio"); s.fim = inteiro("fim"); s.top10 = inteiro("top10"); s.minutos = inteiro("minutos");
     s.imdb = parseFloat($("imdb").value) || null;
+    if ($("fora").checked) s.foraDaLinha = true; else delete s.foraDaLinha;
     const eram = s.generos, lugar = (g) => (eram.includes(g) ? eram.indexOf(g) : 99);
     s.generos = [$("principal").value, ...[...$("outros").querySelectorAll("input:checked")].map((c) => c.value).filter((g) => g !== $("principal").value).sort((a, b) => lugar(a) - lugar(b))].filter(Boolean);
     if (linhas.length && linhas.every((l) => l.q > 0)) { s.temporadas = linhas.map((l) => l.q); delete s.episodios; }

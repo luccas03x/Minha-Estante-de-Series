@@ -15,8 +15,10 @@ function trechosVistos(s) {
 
 /* Linha do tempo: cada caixa ocupa os anos em que eu assisti, empilhada de baixo para cima. */
 function paginaAnos(raiz) {
-  const trechos = Estante.series.flatMap((s) => trechosVistos(s).map(([de, ate]) => ({ s, de, ate })));
-  const semAno = Estante.series.filter((s) => s.status !== "quero" && !trechosVistos(s).length).sort(ORDENS.nome[1]);
+  /* foraDaLinha: séries que eu escolhi não mostrar aqui, pelo formulário. */
+  const mostradas = Estante.series.filter((s) => !s.foraDaLinha);
+  const trechos = mostradas.flatMap((s) => trechosVistos(s).map(([de, ate]) => ({ s, de, ate })));
+  const semAno = mostradas.filter((s) => s.status !== "quero" && !trechosVistos(s).length).sort(ORDENS.nome[1]);
   if (!trechos.length) { raiz.innerHTML = '<div class="pagina"><h1>Linha do tempo</h1><p class="vazio">Nenhuma série com o ano anotado ainda.</p></div>'; return; }
   const primeiro = Math.min(...trechos.map((t) => t.de)), ultimo = Math.max(...trechos.map((t) => t.ate));
   const anos = Array.from({ length: ultimo - primeiro + 1 }, (_, i) => primeiro + i);

@@ -225,8 +225,8 @@ img.cartaz { border-bottom: 9px solid var(--genero); }
 .sorteio { width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 30px 30px; border: 0; border-radius: 6px; background: var(--parede); color: var(--tinta); }
 .sorteio::backdrop { background: rgba(12, 18, 34, .72); }
 .sorteio-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.so-meus { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; cursor: pointer; }
-.so-meus input { width: 20px; height: 20px; margin: 0; accent-color: var(--tinta); }
+.so-meus, .marcar { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; cursor: pointer; }
+.so-meus input, .marcar input { width: 20px; height: 20px; margin: 0; accent-color: var(--tinta); }
 .sorteio .prateleira { margin-top: 0; min-height: 290px; justify-content: center; }
 .sorteio .lombada { transition: transform .12s ease-out, background .2s, color .2s; }
 .sorteio .lombada:hover { transform: none; }
@@ -265,6 +265,7 @@ form { flex: 1.35 1 520px; min-width: 0; display: grid; gap: 26px; }
 .campo textarea { height: 120px; padding: 12px 14px; resize: vertical; }
 .campo input[type="file"] { padding: 9px 10px; }
 .campo .grande { height: 60px; font-size: 22px; font-weight: 600; }
+.marcar { justify-self: start; margin-top: -12px; }
 .dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 20px; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
