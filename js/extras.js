@@ -18,7 +18,7 @@ function paginaAnos(raiz) {
   /* foraDaLinha: séries que eu escolhi não mostrar aqui, pelo formulário. */
   const mostradas = Estante.series.filter((s) => !s.foraDaLinha);
   const trechos = mostradas.flatMap((s) => trechosVistos(s).map(([de, ate]) => ({ s, de, ate })));
-  const semAno = mostradas.filter((s) => s.status !== "quero" && !trechosVistos(s).length).sort(ORDENS.nome[1]);
+  const vistos = Estante.series.reduce((a, s) => a + episodiosVistos(s), 0);
   if (!trechos.length) { raiz.innerHTML = '<div class="pagina"><h1>Linha do tempo</h1><p class="vazio">Nenhuma série com o ano anotado ainda.</p></div>'; return; }
   const primeiro = Math.min(...trechos.map((t) => t.de)), ultimo = Math.max(...trechos.map((t) => t.ate));
   const anos = Array.from({ length: ultimo - primeiro + 1 }, (_, i) => primeiro + i);
@@ -47,7 +47,7 @@ function paginaAnos(raiz) {
     <div class="colunas" style="${colunas};grid-template-rows:repeat(${fileiras.length},28px)">${caixas}</div>
     <div class="regua colunas" style="${colunas}">${anos.map((a) => `<div><span class="numero">${a}</span><small>${plural(quantas(a), "série", "séries")}</small></div>`).join("")}</div>
   </div></div>
-  ${semAno.length ? `<p class="sem-ano">Não anotei o ano de ${juntar(semAno.map((s) => `<a href="#/serie/${s.id}" data-id="${s.id}">${esc(s.nome)}</a>`))}.</p>` : ""}
+  <section class="secao"><h2>Já assisti ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Assistindo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
   </div>`;
   caberNaCaixa(raiz.querySelectorAll(".anos .colunas a"));
 }

@@ -262,7 +262,6 @@ function paginaTop10(raiz) {
 const media = (lista, campo) => (lista.length ? decimal(Math.round(lista.reduce((a, s) => a + s[campo], 0) / lista.length * 10) / 10) : "0");
 function paginaNotas(raiz) {
   const comNota = Estante.series.filter((s) => s.nota);
-  const vistos = Estante.series.reduce((a, s) => a + episodiosVistos(s), 0);
   if (!comNota.length) { raiz.innerHTML = '<div class="pagina"><h1>Minhas notas</h1><p class="vazio">Nenhuma série com nota ainda.</p></div>'; return; }
   const menor = Math.min(...comNota.map((s) => s.nota));
   const colunas = [];
@@ -278,7 +277,6 @@ function paginaNotas(raiz) {
     <div class="regua colunas" style="${grade}">${colunas.map(([n]) => `<div class="numero">${n}</div>`).join("")}</div>
   </div></div>
   ${largadas.length ? `<section class="secao"><h2>Quanto eu vi antes de largar</h2><div class="largadas">${largadas.map(({ s, p }) => `<a href="#/serie/${s.id}" data-id="${s.id}"><span class="linha"><strong>${esc(s.nome)}</strong><span>${s.vistos || 0} de ${totalEpisodios(s)}</span></span><span class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${coresDe(s)[0]}"></i></span></a>`).join("")}</div></section>` : ""}
-  <section class="secao"><h2>Já assisti ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Assistindo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
   </div>`;
   caberNaCaixa(raiz.querySelectorAll(".coluna a"));
 }
