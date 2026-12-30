@@ -72,7 +72,7 @@ function paginaColocar(raiz, id) {
       <label class="campo" style="margin-top:14px;max-width:260px">Minutos por episódio<input id="minutos" type="number" min="1" inputmode="numeric" placeholder="Ex: 45" value="${s.minutos || ""}"><small>Entra na conta do tempo total, na Estante.</small></label>
       <label class="campo" id="campo-total" style="margin-top:14px;max-width:260px">Total de episódios<input id="total" type="number" min="0" inputmode="numeric" value="${temLista(s) ? "" : s.episodios || ""}"><small>Só se você não souber quantos cada temporada tem.</small></label></fieldset>
     <label class="campo">Capa<input id="capa" type="file" accept="image/*"><small>Use uma imagem deitada, de preferência com 1920 x 1080. Se for maior, ela é reduzida antes de salvar.</small></label>
-    <label class="campo" id="campo-foco">Parte da capa que aparece no topo da página<input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte" aria-hidden="true"><span class="corte-foto"><span class="corte-menu"><span>Estante</span><span>Top 10</span><span>Notas</span><b>Colocar na estante</b></span></span><span class="corte-nome"><span id="corte-nome"></span></span></span><small>É assim que o topo da página da série vai ficar.</small></label>
+    <label class="campo" id="campo-foco"><span class="com-numero">Parte da capa que aparece no topo da página <b id="foco-numero"></b></span><input id="foco" type="range" min="0" max="100" value="${s.foco ?? 20}"><span class="corte" id="corte" aria-hidden="true"><span class="corte-foto"><span class="corte-menu"><span>Estante</span><span>Top 10</span><span>Notas</span><span>Anos</span><b>Colocar na estante</b></span></span><span class="corte-nome"><span id="corte-nome"></span></span></span><small>É assim que o topo da página da série vai ficar. Em 0 aparece o topo da imagem, em 100 a base. As setas do teclado mudam de 1 em 1.</small></label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="submit">${antiga ? "Guardar mudanças" : "Colocar na estante"}</button><a class="texto" style="display:inline-flex;align-items:center" href="${antiga ? "#/serie/" + antiga.id : "#/"}">Cancelar</a>${antiga ? '<button type="button" class="texto" id="tirar" style="margin-left:auto">Tirar da estante</button>' : ""}</div>
   </form></div></div>`;
@@ -164,6 +164,7 @@ function paginaColocar(raiz, id) {
     const foto = $("corte").firstElementChild, nome = $("corte-nome"), [fundo, letra] = coresDe(s);
     foto.style.backgroundImage = img ? `url("${img}")` : "";
     foto.style.backgroundPosition = "50% " + s.foco + "%";
+    $("foco-numero").textContent = s.foco;
     $("corte").style.setProperty("--fundo", fundo); $("corte").style.setProperty("--cor", letra);
     nome.textContent = s.nome || "Sua série";
     let t = celular() ? 13 : 7.8;
