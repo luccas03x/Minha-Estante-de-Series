@@ -211,7 +211,11 @@ img.cartaz { border-bottom: 9px solid var(--genero); }
 .largadas .barra i { display: block; height: 100%; }
 .secao { margin-top: 60px; }
 
-/* Linha do tempo */
+/* Linha do tempo. No computador as fileiras afinam um pouco para a página caber na tela sem rolar. */
+.pagina-anos { --linha: 28px; padding-bottom: 30px; }
+.pagina-anos .secao { margin-top: 40px; }
+@media (min-width: 760px) { .pagina-anos { --linha: clamp(22px, calc((100vh - 505px) / var(--fileiras) - 2px), 28px); } }
+.anos .colunas > a { height: var(--linha); }
 .anos .colunas { gap: 2px 0; }
 .anos .colunas > a { margin: 0 2px; }
 .anos .regua > div { padding-left: 2px; }

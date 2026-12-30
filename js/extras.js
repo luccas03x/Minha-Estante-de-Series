@@ -39,12 +39,12 @@ function paginaAnos(raiz) {
     const [f, c] = coresDe(s), largura = (ate - de + 1) * 118 - 18;
     return `<a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${esc(s.nome)}, ${de === ate ? de : de + " a " + ate}" style="grid-column:${de - primeiro + 1}/${ate - primeiro + 2};grid-row:${fileiras.length - fileira};background:${f};color:${c};font-stretch:${Math.round(limitar(50, 100 * largura / (9.6 * s.nome.length), 120))}%">${esc(s.nome)}</a>`;
   }).join("");
-  raiz.innerHTML = `<div class="pagina">
+  raiz.innerHTML = `<div class="pagina pagina-anos" style="--fileiras:${fileiras.length}">
   <div class="abertura"><div><h1>Linha do tempo</h1>
   <p>Cada caixa ocupa os anos em que eu assisti a série. Quanto mais comprida, mais tempo ela me acompanhou.</p></div>
   <div class="tempo"><span><b class="numero">${maior}</b>meu ano com mais séries</span><span><b class="numero">${quantas(maior)}</b>séries nesse ano</span></div></div>
   <div class="pilhas anos" tabindex="0" role="region" aria-label="Séries por ano"><div>
-    <div class="colunas" style="${colunas};grid-template-rows:repeat(${fileiras.length},28px)">${caixas}</div>
+    <div class="colunas" style="${colunas};grid-template-rows:repeat(${fileiras.length},var(--linha))">${caixas}</div>
     <div class="regua colunas" style="${colunas}">${anos.map((a) => `<div><span class="numero">${a}</span><small>${plural(quantas(a), "série", "séries")}</small></div>`).join("")}</div>
   </div></div>
   <section class="secao"><h2>Já assisti ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Assistindo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
