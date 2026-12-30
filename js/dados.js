@@ -7,7 +7,7 @@ const GENEROS = {
   "Comédia": ["#F58FB4", "#14213D"],
   "Herói": ["#2363B0", "#FFFFFF"],
   "Romance": ["#C2267E", "#FFFFFF"],
-  "Suspense": ["#2B2F77", "#FFFFFF"],
+  "Suspense": ["#0F4A5A", "#FFFFFF"],
   "Terror": ["#0E0E10", "#FFFFFF"],
   "Mistério": ["#7A1F45", "#FFFFFF"],
   "Animação": ["#12776C", "#FFFFFF"],
