@@ -41,6 +41,8 @@ A página funcionava, mas era só mais uma tabela. Até os contadores de séries
 - 💿 **Caixa aberta**: a página de cada série, com um disco por temporada, dividido em episódios. Os que eu não vi ficam apagados
 - 🏆 **Top 10** com os pôsteres das minhas favoritas em pé na prateleira
 - ⭐ **Notas**: as séries empilhadas pela nota que eu dei, e quanto eu vi de cada uma antes de largar
+- 📅 **Linha do tempo**: em que anos eu assisti cada série, desde 2016
+- 🎲 **O que assistir agora?**: um sorteio que tira da prateleira uma das séries que eu quero ver
 - ➕ **Colocar na estante**: um formulário que busca os dados da série e mostra a caixa mudando enquanto é preenchido
 - 📱 **No celular**, as caixas ficam deitadas, uma em cima da outra
 

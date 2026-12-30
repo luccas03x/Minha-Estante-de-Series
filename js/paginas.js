@@ -71,12 +71,15 @@ function paginaEstante(raiz) {
     <label class="busca"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l4.5 4.5"/></svg><input id="busca" type="search" aria-label="Procurar por série ou personagem" placeholder="Série ou personagem" value="${esc(filtro.busca)}"></label>
     <select class="escolha" id="plataforma" aria-label="Plataforma"><option value="">Todas as plataformas</option>${plataformas.map((p) => `<option${p === filtro.plataforma ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
     <select class="escolha" id="ordem" aria-label="Ordem">${Object.entries(ORDENS).map(([k, [n]]) => `<option value="${k}"${k === filtro.ordem ? " selected" : ""}>${n}</option>`).join("")}</select>
+    ${Estante.series.some((s) => s.status === "quero") ? '<button type="button" class="botao vazado" id="sortear">O que assistir agora?</button>' : ""}
     <div class="modos" role="group" aria-label="Como mostrar"><button type="button" data-modo="caixas" aria-pressed="${filtro.modo === "caixas"}">Caixas</button><button type="button" data-modo="capas" aria-pressed="${filtro.modo === "capas"}">Capas</button></div>
   </div>
   <div class="generos" role="group" aria-label="Filtrar por gênero">${usados.map((g) => `<button type="button" data-genero="${esc(g)}" aria-pressed="${filtro.genero === g}"><i style="background:${GENEROS[g][0]}"></i>${esc(g)}</button>`).join("")}</div>
   <div id="lista" aria-live="polite"></div></div>`;
 
   contarTempo(raiz);
+  const sortear = raiz.querySelector("#sortear");
+  if (sortear) sortear.addEventListener("click", () => Sorteio.abrir());
   const lista = raiz.querySelector("#lista");
   const redesenhar = () => desenharLista(lista);
   raiz.querySelector("#busca").addEventListener("input", (e) => { filtro.busca = e.target.value.trim(); redesenhar(); });
@@ -242,7 +245,7 @@ function paginaTop10(raiz) {
     const frente = s.poster
       ? `<img class="cartaz" src="${esc(s.poster)}" alt="" width="720" height="1080" style="--genero:${f}">`
       : `<span class="cartaz sem-cartaz" style="background:${f};color:${t}">${img ? `<img src="${esc(img)}" alt="">` : ""}<span class="nome">${esc(s.nome)}</span></span>`;
-    return `<li><a href="#/serie/${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}">${frente}<span class="pe numero">${s.top10}</span></a></li>`;
+    return `<li><a href="#/serie/${s.id}" data-id="${s.id}" aria-label="${s.top10}º lugar, ${esc(s.nome)}">${frente}<span class="pe numero">${s.top10}</span></a></li>`;
   };
   /* Quantas séries de cada gênero, da mais comum para a menos */
   const porGenero = {};
@@ -277,7 +280,12 @@ function paginaNotas(raiz) {
   ${largadas.length ? `<section class="secao"><h2>Quanto eu vi antes de largar</h2><div class="largadas">${largadas.map(({ s, p }) => `<a href="#/serie/${s.id}" data-id="${s.id}"><span class="linha"><strong>${esc(s.nome)}</strong><span>${s.vistos || 0} de ${totalEpisodios(s)}</span></span><span class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${coresDe(s)[0]}"></i></span></a>`).join("")}</div></section>` : ""}
   <section class="secao"><h2>Já assisti ${vistos.toLocaleString("pt-BR")} episódios</h2><p style="margin:12px 0 0;font-size:18px;max-width:60ch">Assistindo 1 por dia, que é o meu normal, isso dá ${(vistos / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos de série.</p></section>
   </div>`;
-  raiz.querySelectorAll(".coluna a").forEach((a) => {
+  caberNaCaixa(raiz.querySelectorAll(".coluna a"));
+}
+
+/* Aperta a letra das caixas deitadas até o nome caber. */
+function caberNaCaixa(caixas) {
+  caixas.forEach((a) => {
     let l = 15, e = parseFloat(a.style.fontStretch);
     while (a.scrollWidth > a.clientWidth && e > 50) { e -= 5; a.style.fontStretch = e + "%"; }
     while (a.scrollWidth > a.clientWidth && l > 10) { l -= 1; a.style.fontSize = l + "px"; }

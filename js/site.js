@@ -20,6 +20,7 @@ const Site = {
     if (pagina === "serie") { nome = "serie"; paginaSerie(this.raiz, id); }
     else if (pagina === "top10") { nome = "top10"; paginaTop10(this.raiz); }
     else if (pagina === "notas") { nome = "notas"; paginaNotas(this.raiz); }
+    else if (pagina === "anos") { nome = "anos"; paginaAnos(this.raiz); }
     else if (pagina === "colocar") { nome = "colocar"; paginaColocar(this.raiz, id); }
     else if (pagina === "publicar") { nome = "publicar"; paginaPublicar(this.raiz); }
     else this.redesenhar = paginaEstante(this.raiz);
@@ -29,19 +30,38 @@ const Site = {
     this.nome = nome;
   },
 
-  /* A lombada clicada vira a caixa aberta. */
-  trocar() {
-    const alvo = this.clicada;
+  /* A caixa clicada cresce até virar a página da série. Na volta, a página encolhe até caber na caixa. */
+  async trocar() {
+    const { pagina, id } = this.rota(), alvo = this.clicada, veioDaSerie = this.nome === "serie" && this.aberta;
     this.clicada = null;
+    const abrindo = pagina === "serie" && alvo && alvo.dataset.id === id;
+    const fechando = !abrindo && veioDaSerie && ["", "top10", "notas", "anos"].includes(pagina);
     const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!document.startViewTransition || calmo || !alvo) { this.abrir(); this.raiz.focus({ preventScroll: true }); return; }
-    alvo.style.viewTransitionName = "caixa";
+    const focar = () => this.raiz.focus({ preventScroll: true });
+    this.aberta = pagina === "serie" ? id : null;
+    if (!document.startViewTransition || calmo || !(abrindo || fechando)) { this.abrir(); focar(); return; }
+
+    const recorte = (el) => { const r = el.getBoundingClientRect(); return `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 3px)`; };
+    const tudo = "inset(0px 0px 0px 0px round 0px)", html = document.documentElement;
+    let caixa = abrindo ? recorte(alvo) : null, destino = null;
+    if (abrindo) alvo.style.viewTransitionName = "caixa";
+    html.classList.add(abrindo ? "abrindo" : "fechando");
     const t = document.startViewTransition(() => {
       this.abrir();
-      const d = this.raiz.querySelector(".placa");
-      if (d) d.style.viewTransitionName = "caixa";
+      if (abrindo) return;
+      destino = [...this.raiz.querySelectorAll(`[data-id="${CSS.escape(veioDaSerie)}"]`)].find((el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
+      if (destino) { caixa = recorte(destino); destino.style.viewTransitionName = "caixa"; }
     });
-    t.finished.finally(() => { const d = this.raiz.querySelector(".placa"); if (d) d.style.viewTransitionName = ""; this.raiz.focus({ preventScroll: true }); });
+    let recortando = null;
+    try {
+      await t.ready;
+      if (caixa) recortando = html.animate({ clipPath: abrindo ? [caixa, tudo] : [tudo, caixa] }, { duration: abrindo ? 480 : 400, easing: "cubic-bezier(.65, 0, .25, 1)", fill: "both", pseudoElement: abrindo ? "::view-transition-new(root)" : "::view-transition-old(root)" });
+    } catch (e) {}
+    try { await t.finished; } catch (e) {}
+    if (recortando) recortando.cancel();
+    html.classList.remove("abrindo", "fechando");
+    if (destino) destino.style.viewTransitionName = "";
+    focar();
   },
 
   avisar(texto) {
@@ -94,7 +114,7 @@ function mostrarPrevia(alvo) {
   previaEl.style.top = y + scrollY + "px";
 }
 const temMouse = matchMedia("(hover: hover) and (pointer: fine)");
-const alvoPrevia = (e) => e.target.closest && e.target.closest(".lombada[data-id], .coluna a[data-id], .largadas a[data-id]");
+const alvoPrevia = (e) => e.target.closest && e.target.closest(".lombada[data-id], .coluna a[data-id], .anos a[data-id], .largadas a[data-id]");
 document.addEventListener("mouseover", (e) => { if (!temMouse.matches) return; const a = alvoPrevia(e); if (a) mostrarPrevia(a); else esconderPrevia(); });
 document.addEventListener("focusin", (e) => { const a = alvoPrevia(e); if (a && a.matches(":focus-visible")) mostrarPrevia(a); else esconderPrevia(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") esconderPrevia(); });
@@ -102,7 +122,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") esconderPr
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-id]");
   if (Site.nome === "estante") Site.posicao = scrollY;
-  Site.clicada = a && a.classList.contains("lombada") ? a : null;
+  Site.clicada = a;
 });
 document.querySelector(".pular").addEventListener("click", (e) => { e.preventDefault(); Site.raiz.focus(); });
 addEventListener("hashchange", () => Site.trocar());
@@ -118,5 +138,6 @@ addEventListener("resize", () => {
 Estante.carregar();
 Site.avisar();
 Site.abrir();
+if (Site.nome === "serie") Site.aberta = Site.rota().id;
 /* As medidas dependem da fonte: refaz quando ela terminar de carregar. */
 Promise.all([document.fonts.load('800 20px Anybody'), document.fonts.load('400 16px "Instrument Sans"')]).then(() => { if (Site.nome !== "colocar") Site.abrir(); }).catch(() => {});

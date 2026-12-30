@@ -211,6 +211,33 @@ img.cartaz { border-bottom: 9px solid var(--genero); }
 .largadas .barra i { display: block; height: 100%; }
 .secao { margin-top: 60px; }
 
+/* Linha do tempo */
+.anos .colunas { gap: 2px 0; }
+.anos .colunas > a { margin: 0 2px; }
+.anos .regua > div { padding-left: 2px; }
+.anos .regua .numero { display: block; font-size: 26px; }
+.anos .regua small { display: block; font-size: 14px; line-height: 1.2; }
+.sem-ano { margin: 28px 0 0; max-width: 75ch; font-size: 18px; }
+.sem-ano a { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Sorteio */
+.controles .botao { min-height: 48px; padding: 0 20px; }
+.sorteio { width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 30px 30px; border: 0; border-radius: 6px; background: var(--parede); color: var(--tinta); }
+.sorteio::backdrop { background: rgba(12, 18, 34, .72); }
+.sorteio-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.so-meus { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; cursor: pointer; }
+.so-meus input { width: 20px; height: 20px; margin: 0; accent-color: var(--tinta); }
+.sorteio .prateleira { margin-top: 0; min-height: 290px; justify-content: center; }
+.sorteio .lombada { transition: transform .12s ease-out, background .2s, color .2s; }
+.sorteio .lombada:hover { transform: none; }
+.sorteio .lombada.vez { transform: translateY(-12px); }
+.sorteio .lombada.saiu { transform: translateY(-30px); box-shadow: none; transition-duration: .3s; }
+.sorteado { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; min-height: 210px; margin-top: 26px; }
+.sorteado img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.sorteado h3 { margin: 0; font-family: var(--titulo); font-weight: 850; font-size: 32px; line-height: 1; font-stretch: 108%; }
+.sorteado p { margin: 10px 0 0; }
+.sorteado .acoes { margin-top: 16px; }
+
 /* Formulário */
 /* O topo da página da série em miniatura, na mesma proporção. cqw = 1% da largura da miniatura. */
 .corte { display: block; container-type: inline-size; overflow: hidden; border-radius: 6px; background: var(--fundo); color: var(--cor); }
@@ -264,8 +291,12 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .erro { margin: 0; padding: 12px 16px; background: #fff; border: 2px solid #B3261E; border-radius: 6px; color: #8C1D18; font-weight: 600; }
 
-::view-transition-old(caixa), ::view-transition-new(caixa) { height: 100%; width: 100%; object-fit: fill; }
-::view-transition-group(caixa) { animation-duration: .35s; }
+/* Abrir e fechar a caixa. O recorte que cresce e encolhe está em js/site.js. */
+.abrindo::view-transition-old(root), .abrindo::view-transition-new(root), .fechando::view-transition-old(root), .fechando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.fechando::view-transition-old(root) { z-index: 1; }
+.abrindo::view-transition-old(caixa) { animation: sumir .2s ease-in both; }
+.fechando::view-transition-new(caixa) { animation: sumir .16s .26s ease-out reverse both; }
+@keyframes sumir { to { opacity: 0; } }
 
 @media (max-width: 759px) {
   .topo { padding-top: 14px; padding-bottom: 14px; gap: 6px 16px; }
@@ -274,7 +305,10 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .topo .botao { min-height: 44px; padding: 0 16px; font-size: 15px; }
   .pagina { padding-top: 14px; padding-bottom: 56px; }
   .busca, .escolha { flex: 1 1 140px; min-width: 0; }
-  .busca { flex-basis: 100%; }
+  .busca, .controles .botao { flex-basis: 100%; }
+  .sorteio { padding: 14px 16px 20px; }
+  .sorteado { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sorteado h3 { font-size: 26px; }
   .modos { margin-left: 0; width: 100%; }
   .modos button { flex: 1; }
   .generos { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(var(--margem) * -1); padding-bottom: 4px; }
@@ -296,7 +330,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .corte-nome { margin-top: -8.7cqw; padding: 4.6cqw 6cqw 4cqw 5cqw; }
   .degraus { gap: 2px; }
 }
-@media (max-width: 400px) { .topo nav { gap: 16px; } .topo { font-size: 16px; } }
+@media (max-width: 400px) { .topo nav { gap: 14px; } .topo { font-size: 16px; } }
+@media (max-width: 370px) { .topo nav { gap: 11px; } .topo { font-size: 15px; gap: 6px 10px; } .topo .botao { padding: 0 12px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation: none !important; }
