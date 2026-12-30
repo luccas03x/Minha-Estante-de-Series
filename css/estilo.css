@@ -323,6 +323,11 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   .textos p { font-size: 18px; }
   .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .discos p { font-size: 15px; }
+  /* Editar em cima; a anterior e a próxima lado a lado embaixo. */
+  .rodape-caixa { gap: 6px 16px; }
+  .rodape-caixa a { flex: 0 1 auto; max-width: calc(50% - 8px); line-height: 1.25; }
+  .rodape-caixa .editar { order: -1; flex-basis: 100%; max-width: none; }
+  .rodape-caixa .proxima { margin-left: auto; text-align: right; }
   .vitrine { position: static; }
   .cena { padding-left: 10px; padding-right: 10px; min-height: 0; }
   .temps > div, .temps-titulo { grid-template-columns: 30px 100px 100px; }

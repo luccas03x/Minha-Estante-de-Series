@@ -71,7 +71,7 @@ function paginaEstante(raiz) {
     <label class="busca"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l4.5 4.5"/></svg><input id="busca" type="search" aria-label="Procurar por série ou personagem" placeholder="Série ou personagem" value="${esc(filtro.busca)}"></label>
     <select class="escolha" id="plataforma" aria-label="Plataforma"><option value="">Todas as plataformas</option>${plataformas.map((p) => `<option${p === filtro.plataforma ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
     <select class="escolha" id="ordem" aria-label="Ordem">${Object.entries(ORDENS).map(([k, [n]]) => `<option value="${k}"${k === filtro.ordem ? " selected" : ""}>${n}</option>`).join("")}</select>
-    ${Estante.series.some((s) => s.status === "quero") ? '<button type="button" class="botao vazado" id="sortear">O que assistir agora?</button>' : ""}
+    ${Estante.series.some((s) => s.status === "quero") ? '<button type="button" class="botao" id="sortear">O que assistir agora?</button>' : ""}
     <div class="modos" role="group" aria-label="Como mostrar"><button type="button" data-modo="caixas" aria-pressed="${filtro.modo === "caixas"}">Caixas</button><button type="button" data-modo="capas" aria-pressed="${filtro.modo === "capas"}">Capas</button></div>
   </div>
   <div class="generos" role="group" aria-label="Filtrar por gênero">${usados.map((g) => `<button type="button" data-genero="${esc(g)}" aria-pressed="${filtro.genero === g}"><i style="background:${GENEROS[g][0]}"></i>${esc(g)}</button>`).join("")}</div>
@@ -181,9 +181,9 @@ function paginaSerie(raiz, id) {
   </div>
   ${discos(s)}
   <div class="rodape-caixa">
-    ${antes ? `<a href="#/serie/${antes.id}">${ICONES.antes}<span>Antes na prateleira: ${esc(antes.nome)}</span></a>` : ""}
-    <a href="#/colocar/${s.id}">${ICONES.lapis}<span>Editar esta caixa</span></a>
-    ${depois ? `<a href="#/serie/${depois.id}"><span>Depois na prateleira: ${esc(depois.nome)}</span>${ICONES.depois}</a>` : ""}
+    ${antes ? `<a href="#/serie/${antes.id}" aria-label="Anterior: ${esc(antes.nome)}">${ICONES.antes}<span>${esc(antes.nome)}</span></a>` : ""}
+    <a class="editar" href="#/colocar/${s.id}">${ICONES.lapis}<span>Editar esta caixa</span></a>
+    ${depois ? `<a class="proxima" href="#/serie/${depois.id}" aria-label="Próxima: ${esc(depois.nome)}"><span>${esc(depois.nome)}</span>${ICONES.depois}</a>` : ""}
   </div>
   </div></article>`;
   ajustarTitulo(raiz.querySelector("h1"));
