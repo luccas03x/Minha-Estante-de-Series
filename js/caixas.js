@@ -1,8 +1,9 @@
 /* Desenho das caixas: largura = episódios, altura = nota, cor = gênero principal. */
 const limitar = (min, x, max) => Math.max(min, Math.min(max, x));
 
-function medidas(s, zoom = 1) {
-  const largura = Math.round((21 + Math.sqrt(totalEpisodios(s)) * 2.6) * zoom);
+/* aperto: quanto a caixa afina para a prateleira caber (1 = largura normal). */
+function medidas(s, zoom = 1, aperto = 1) {
+  const largura = Math.round((21 + Math.sqrt(totalEpisodios(s)) * 2.6) * zoom * aperto);
   const altura = Math.round((190 + (s.nota || 6) * 18) * zoom);
   const espaco = altura - 62 * zoom;
   let letra = limitar(16 * zoom, Math.round(largura * 0.52), 31 * zoom);
@@ -12,8 +13,8 @@ function medidas(s, zoom = 1) {
   return { largura, altura, letra, esticada };
 }
 
-function lombada(s, { zoom = 1, link = true, apagada = false } = {}) {
-  const m = medidas(s, zoom);
+function lombada(s, { zoom = 1, link = true, apagada = false, aperto = 1 } = {}) {
+  const m = medidas(s, zoom, aperto);
   const [fundo, texto] = s.status === "quero" ? ["#F6FAFD", "#14213D"] : coresDe(s);
   const marca = s.status !== "assistida" && s.parou && s.parou[0]
     ? `<span class="marcador" aria-hidden="true">T${s.parou[0]}${s.parou[1] ? "<br>E" + s.parou[1] : ""}</span>` : "";
@@ -41,13 +42,23 @@ function ajustarLombadas(raiz) {
   });
 }
 
+/* Afina todas as caixas por igual para as assistidas caberem em uma prateleira só.
+   Até 78% ainda dá para ler bem. Se nem assim couber, volta ao normal e desce para outra prateleira. */
+function apertoPara(grupos, larguraTotal) {
+  const g = grupos.find((x) => x.chave === "assistida");
+  if (!g) return 1;
+  const soma = (a) => g.series.reduce((t, s) => t + medidas(s, 1, a).largura + 4, 0);
+  for (let a = 1; a >= 0.78; a -= 0.01) if (soma(a) <= larguraTotal) return a;
+  return 1;
+}
+
 /* Distribui os grupos em prateleiras que cabem na largura da tela. */
-function prateleiras(grupos, larguraTotal) {
+function prateleiras(grupos, larguraTotal, aperto = 1) {
   const linhas = [];
   let atual = null, livre = 0;
   const nova = () => { atual = []; linhas.push(atual); livre = larguraTotal; };
   for (const g of grupos) {
-    const larguras = g.series.map((s) => medidas(s).largura + 4);
+    const larguras = g.series.map((s) => medidas(s, 1, aperto).largura + 4);
     const soma = Math.max(larguras.reduce((a, b) => a + b, 0), g.rotulo.length * 8.6);
     if (!atual || (atual.length && soma + 44 > livre)) nova();
     if (atual.length) livre -= 44;
