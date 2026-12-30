@@ -30,38 +30,81 @@ const Site = {
     this.nome = nome;
   },
 
-  /* A caixa clicada cresce até virar a página da série. Na volta, a página encolhe até caber na caixa. */
+  /* Abrir: a caixa sai da prateleira, cresce só com a cor dela e depois entram a foto, o nome e o texto.
+     Fechar: o conteúdo some e a cor encolhe até virar a caixa de novo. Os tempos estão em milissegundos. */
   async trocar() {
     const { pagina, id } = this.rota(), alvo = this.clicada, veioDaSerie = this.nome === "serie" && this.aberta;
     this.clicada = null;
-    const abrindo = pagina === "serie" && alvo && alvo.dataset.id === id;
+    this.parar();
+    const vez = this.vez, serie = pagina === "serie" && Estante.achar(id);
+    const abrindo = serie && alvo && alvo.isConnected && alvo.dataset.id === id;
     const fechando = !abrindo && veioDaSerie && ["", "top10", "notas", "anos"].includes(pagina);
-    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const focar = () => this.raiz.focus({ preventScroll: true });
-    this.aberta = pagina === "serie" ? id : null;
-    if (!document.startViewTransition || calmo || !(abrindo || fechando)) { this.abrir(); focar(); return; }
+    const mostrar = () => { this.abrir(); this.aberta = pagina === "serie" ? id : null; this.raiz.focus({ preventScroll: true }); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !(abrindo || fechando)) { mostrar(); return; }
 
-    const recorte = (el) => { const r = el.getBoundingClientRect(); return `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 3px)`; };
-    const tudo = "inset(0px 0px 0px 0px round 0px)", html = document.documentElement;
-    let caixa = abrindo ? recorte(alvo) : null, destino = null;
-    if (abrindo) alvo.style.viewTransitionName = "caixa";
-    html.classList.add(abrindo ? "abrindo" : "fechando");
-    const t = document.startViewTransition(() => {
-      this.abrir();
-      if (abrindo) return;
-      destino = [...this.raiz.querySelectorAll(`[data-id="${CSS.escape(veioDaSerie)}"]`)].find((el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
-      if (destino) { caixa = recorte(destino); destino.style.viewTransitionName = "caixa"; }
-    });
-    let recortando = null;
-    try {
-      await t.ready;
-      if (caixa) recortando = html.animate({ clipPath: abrindo ? [caixa, tudo] : [tudo, caixa] }, { duration: abrindo ? 480 : 400, easing: "cubic-bezier(.65, 0, .25, 1)", fill: "both", pseudoElement: abrindo ? "::view-transition-new(root)" : "::view-transition-old(root)" });
-    } catch (e) {}
-    try { await t.finished; } catch (e) {}
-    if (recortando) recortando.cancel();
-    html.classList.remove("abrindo", "fechando");
-    if (destino) destino.style.viewTransitionName = "";
-    focar();
+    const mover = (el, quadros, duration, delay = 0, easing = "cubic-bezier(.2, .7, .2, 1)") => {
+      const a = el.animate(quadros, { duration, delay, easing, fill: "both" });
+      this.movendo.push(a);
+      return a.finished.catch(() => {});
+    };
+    const recorte = (el) => { const r = el.getBoundingClientRect(), h = document.documentElement; return `inset(${r.top}px ${h.clientWidth - r.right}px ${h.clientHeight - r.bottom}px ${r.left}px round 3px 3px 0px 0px)`; };
+    const tudo = "inset(0px 0px 0px 0px round 0px 0px 0px 0px)", crescer = "cubic-bezier(.6, 0, .2, 1)";
+    const cobrir = (cor) => { const t = this.tampa = document.createElement("div"); t.className = "tampa"; t.style.background = cor; document.body.append(t); return t; };
+    const partes = (seletor) => [...document.querySelectorAll(seletor)];
+
+    if (abrindo) {
+      const lombada = alvo.matches(".lombada, .deitada"), cor = coresDe(serie)[0], img = imagemDe(serie);
+      const foto = img ? Object.assign(new Image(), { src: img }).decode().catch(() => {}) : null;
+      esconderPrevia();
+      if (lombada) {
+        [...alvo.children].forEach((el) => mover(el, { opacity: 0 }, 130, 90, "linear"));
+        await mover(alvo, { transform: alvo.matches(".deitada") ? "translateX(12px)" : "translateY(-34px)" }, 220);
+        if (vez !== this.vez) return;
+      }
+      const tampa = cobrir(cor), caixa = recorte(alvo);
+      if (lombada) mover(tampa, { backgroundColor: [getComputedStyle(alvo).backgroundColor, cor] }, 200, 0, "linear");
+      else mover(tampa, { opacity: [0, 1] }, 140, 0, "linear");
+      await mover(tampa, { clipPath: [caixa, tudo] }, 540, 0, crescer);
+      if (foto) await Promise.race([foto, new Promise((r) => setTimeout(r, 300))]);
+      if (vez !== this.vez) return;
+      mostrar();
+      partes(".topo").forEach((el) => mover(el, { opacity: [0, 1] }, 300, 120, "linear"));
+      partes(".faixa").forEach((el) => mover(el, { clipPath: ["inset(0 0 100% 0)", "inset(0 0 0% 0)"] }, 560));
+      partes(".placa").forEach((el) => mover(el, { opacity: [0, 1], transform: ["translateY(36px)", "none"] }, 460, 120));
+      const fim = partes(".miolo > :not(.placa)").map((el) => mover(el, { opacity: [0, 1] }, 320, 320, "linear"));
+      tampa.remove();
+      await Promise.all(fim);
+    } else {
+      const cor = getComputedStyle(document.body).backgroundColor;
+      await Promise.all(partes(".topo, .serie").map((el) => mover(el, { opacity: 0 }, 170, 0, "linear")));
+      if (vez !== this.vez) return;
+      const tampa = cobrir(cor);
+      mostrar();
+      this.movendo.forEach((a) => a.cancel());
+      const destino = partes(`#conteudo [data-id="${CSS.escape(veioDaSerie)}"]`).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
+      if (destino) {
+        const lombada = destino.matches(".lombada, .deitada"), nomes = lombada ? [...destino.children] : [];
+        const escrever = nomes.map((el) => mover(el, { opacity: [0, 1] }, 200, 520, "linear"));
+        if (lombada) mover(tampa, { backgroundColor: [cor, getComputedStyle(destino).backgroundColor] }, 200, 320, "linear");
+        await mover(tampa, { clipPath: [tudo, recorte(destino)] }, 520, 0, crescer);
+        if (!lombada) await mover(tampa, { opacity: [1, 0] }, 160, 0, "linear");
+        tampa.remove();
+        await Promise.all(escrever);
+      } else await mover(tampa, { opacity: [1, 0] }, 260, 0, "linear");
+    }
+    if (vez === this.vez) this.parar();
+  },
+
+  /* Encerra a animação que estiver no meio, por exemplo quando clicam em voltar antes do fim. */
+  vez: 0,
+  movendo: [],
+  tampa: null,
+  parar() {
+    this.vez++;
+    this.movendo.forEach((a) => a.cancel());
+    this.movendo = [];
+    if (this.tampa) this.tampa.remove();
+    this.tampa = null;
   },
 
   avisar(texto) {

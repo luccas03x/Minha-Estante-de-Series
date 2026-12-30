@@ -292,12 +292,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .erro { margin: 0; padding: 12px 16px; background: #fff; border: 2px solid #B3261E; border-radius: 6px; color: #8C1D18; font-weight: 600; }
 
-/* Abrir e fechar a caixa. O recorte que cresce e encolhe está em js/site.js. */
-.abrindo::view-transition-old(root), .abrindo::view-transition-new(root), .fechando::view-transition-old(root), .fechando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-.fechando::view-transition-old(root) { z-index: 1; }
-.abrindo::view-transition-old(caixa) { animation: sumir .2s ease-in both; }
-.fechando::view-transition-new(caixa) { animation: sumir .16s .26s ease-out reverse both; }
-@keyframes sumir { to { opacity: 0; } }
+/* A cor que cresce ao abrir uma caixa e encolhe ao fechar. A animação está em js/site.js. */
+.tampa { position: fixed; inset: 0; z-index: 30; }
 
 @media (max-width: 759px) {
   .topo { padding-top: 14px; padding-bottom: 14px; gap: 6px 16px; }
@@ -340,5 +336,5 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 @media (max-width: 370px) { .topo nav { gap: 11px; } .topo { font-size: 15px; gap: 6px 10px; } .topo .botao { padding: 0 12px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
