@@ -27,7 +27,7 @@ Cada série é uma **caixa**, como as antigas caixas de DVD, e o formato dela j�
 | **Marcador** | A temporada e o episódio em que eu parei |
 | **Caixa branca** | Ainda está na embalagem: é uma série que eu quero ver |
 
-## 📖 A história
+## 📖 História
 
 As duas primeiras séries que eu assisti foram **The Walking Dead** e **Prison Break**, em 2016, e até hoje são as minhas duas favoritas. Com o tempo, juntei tudo numa página do **Notion**, com uma tabela, uma galeria de capas e um Top 10.
 
